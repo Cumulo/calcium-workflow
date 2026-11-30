@@ -39,7 +39,9 @@
           :schema $ quote $ Fn app.sync.client/ClientState app.sync.client/ClientState (-> Unit) (:features :io :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (non-nil? client-errors) (hud! |error client-errors)
+            if
+              not $ js-nullish? client-errors
+              hud! |error client-errors
               do (hud! |inactive nil) (remove-watch! *store :changes) (remove-watch! *states :changes) (clear-cache!) (render-app!) (add-watch! *store :changes on-store-change!) (add-watch! *states :changes on-states-change!) (install-activity-lifecycle!) (ws-set-on-data! on-server-data) (println "|Code updated.")
             , &unit
           :examples $ []
@@ -681,8 +683,7 @@
                   (:some detail) (:description detail)
                   (:none) |
                 text $ match draft-option
-                  (:ok draft)
-                    if (string? draft) (assert-type draft String) cached-text
+                  (:ok draft) (draft-string-or draft cached-text)
                   (:err _e) cached-text
               div
                 {} $ :style $ {} (:position :fixed) (:right 16) (:top 64) (:width 320) (:padding 12) (:background-color :white) (:border-radius 8) (:z-index 10)
@@ -916,6 +917,11 @@
                 span $ {}
           :examples $ []
           :schema $ quote $ Fn (Option schema/PartitionView) (-> respo.schema/Component)
+        'draft-string-or $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn draft-string-or (draft fallback)
+            if (string? draft) (assert-type draft String) fallback
+          :examples $ []
+          :schema $ quote $ Fn Dynamic String (-> String) (:open :decode)
         'kanban-op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn kanban-op (op) (schema/Op :kanban op)
           :examples $ []
@@ -1369,6 +1375,7 @@
           :schema $ quote $ Fn Input
             -> $ Result KanbanOp app.schema/MessageDecodeError
             :generics Input
+            :open :decode
           :tests $ [] $ %{} 'TestEntry (:name |accepts-typed-and-rejects-bad-payloads)
             :code $ quote $ do
               assert=
@@ -2658,6 +2665,7 @@
           :schema $ quote $ Fn Input
             -> $ Result ClientMessage MessageDecodeError
             :generics Input
+            :open :decode
           :tests $ []
             %{} 'TestEntry (:name |decodes-sync-control)
               :code $ quote $ assert=
@@ -2770,6 +2778,7 @@
           :schema $ quote $ Fn T
             -> $ Result Db DatabaseDecodeError
             :generics T
+            :open :decode
           :tags $ #{} :scaffold
           :tests $ []
             %{} 'TestEntry (:name |decodes-legacy-bare-map)
@@ -2881,6 +2890,7 @@
           :schema $ quote $ Fn Input
             -> $ Result DomainOp MessageDecodeError
             :generics Input
+            :open :decode
           :tests $ []
             %{} 'TestEntry (:name |reconstructs-legacy-router-operation)
               :code $ quote $ assert=
@@ -2919,6 +2929,7 @@
           :schema $ quote $ Fn T String
             -> $ Result Message DatabaseDecodeError
             :generics T
+            :open :decode
           :tags $ #{} :scaffold
         'decode-messages $ %{} 'CodeEntry
           :doc "|Decode a keyed message collection and validate every nested value."
@@ -2956,6 +2967,7 @@
           :schema $ quote $ Fn T String
             -> $ Result (Map String Message) DatabaseDecodeError
             :generics T
+            :open :decode
           :tags $ #{} :scaffold
           :tests $ [] $ %{} 'TestEntry (:name |rejects-mismatched-message-key)
             :code $ quote $ assert=
@@ -3053,6 +3065,7 @@
           :schema $ quote $ Fn Input
             -> $ Result Op MessageDecodeError
             :generics Input
+            :open :decode
           :tests $ []
             %{} 'TestEntry (:name |decodes-concrete-domain-payloads)
               :code $ quote $ do
@@ -3109,6 +3122,7 @@
             hint-fn $ Fn T String
               -> $ Result (Option String) DatabaseDecodeError
               :generics T
+              :open :decode
             match data
               (:none) (Result :ok None)
               (:some value)
@@ -3129,6 +3143,7 @@
           :schema $ quote $ Fn T String
             -> $ Result (Option String) DatabaseDecodeError
             :generics T
+            :open :decode
           :tags $ #{} :scaffold
         'decode-partition-key $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-partition-key (data)
@@ -3154,6 +3169,7 @@
           :schema $ quote $ Fn Input
             -> $ Result PartitionKey MessageDecodeError
             :generics Input
+            :open :decode
         'decode-partition-view $ %{} 'CodeEntry
           :doc "|Validate a patched partition view against the nominal PartitionView; passed to cumulo-reel.partition/apply-partition-deltas."
           :code $ quote $ defn decode-partition-view (value)
@@ -3220,6 +3236,7 @@
           :schema $ quote $ Fn Input
             -> $ Result Query MessageDecodeError
             :generics Input
+            :open :decode
         'decode-router $ %{} 'CodeEntry (:doc "|Decode and validate one stored route.")
           :code $ quote $ defn decode-router (data path)
             let
@@ -3241,6 +3258,7 @@
           :schema $ quote $ Fn T String
             -> $ Result Router DatabaseDecodeError
             :generics T
+            :open :decode
           :tags $ #{} :scaffold
         'decode-server-message $ %{} 'CodeEntry
           :doc "|Validate one untrusted server value and reconstruct a nominal ServerMessage."
@@ -3288,6 +3306,7 @@
             -> $ Result ServerMessage MessageDecodeError
             :generics Input
             :features :js-ffi
+            :open :decode
           :tests $ []
             %{} 'TestEntry (:name |decodes-pong)
               :code $ quote $ assert=
@@ -3310,8 +3329,8 @@
               :tags $ #{} :client
             %{} 'TestEntry (:name |validates-nominal-patch-list)
               :code $ quote $ assert=
-                Result :ok $ ServerMessage :patch 3 4 $ [] (%:: recollect.schema/change-op :replace 1)
-                decode-server-message $ ServerMessage :patch 3 4 $ [] (%:: recollect.schema/change-op :replace 1)
+                Result :ok $ ServerMessage :patch 3 4 $ [] (recollect.schema/change-op :replace 1)
+                decode-server-message $ ServerMessage :patch 3 4 $ [] (recollect.schema/change-op :replace 1)
               :tags $ #{} :client
             %{} 'TestEntry (:name |decodes-validated-store-snapshot)
               :code $ quote $ let
@@ -3359,7 +3378,7 @@
               :code $ quote $ assert= true
                 match
                   decode-server-message $ :: :patch 1 2 $ []
-                    &enum:assoc (%:: recollect.schema/change-op :vec-drop 1) 1 $ parse-cirru-edn $ format-cirru-edn |bad-count
+                    &enum:assoc (recollect.schema/change-op :vec-drop 1) 1 $ parse-cirru-edn $ format-cirru-edn |bad-count
                   (:err error) true
                   _ false
               :tags $ #{} :client
@@ -3400,6 +3419,7 @@
           :schema $ quote $ Fn T String
             -> $ Result Session DatabaseDecodeError
             :generics T
+            :open :decode
           :tags $ #{} :scaffold
         'decode-sessions $ %{} 'CodeEntry
           :doc "|Decode a keyed session collection and validate every nested value."
@@ -3437,6 +3457,7 @@
           :schema $ quote $ Fn T String
             -> $ Result (Map Number Session) DatabaseDecodeError
             :generics T
+            :open :decode
           :tags $ #{} :scaffold
           :tests $ [] $ %{} 'TestEntry (:name |rejects-mismatched-session-key)
             :code $ quote $ assert=
@@ -3458,6 +3479,7 @@
           :schema $ quote $ Fn Input
             -> $ Result Store String
             :generics Input
+            :open :decode
           :tests $ []
             %{} 'TestEntry (:name |accepts-complete-nominal-store)
               :code $ quote $ let
@@ -3603,6 +3625,7 @@
           :schema $ quote $ Fn T String
             -> $ Result User DatabaseDecodeError
             :generics T
+            :open :decode
           :tags $ #{} :scaffold
         'decode-users $ %{} 'CodeEntry
           :doc "|Decode a keyed user collection and validate every nested value."
@@ -3640,6 +3663,7 @@
           :schema $ quote $ Fn T String
             -> $ Result (Map String User) DatabaseDecodeError
             :generics T
+            :open :decode
           :tags $ #{} :scaffold
           :tests $ [] $ %{} 'TestEntry (:name |rejects-mismatched-user-key)
             :code $ quote $ assert=
@@ -3675,7 +3699,7 @@
                   MapEntryDecision :keep key $ store-struct-input item
               , value
           :examples $ []
-          :schema $ quote $ Fn Dynamic (-> Dynamic)
+          :schema $ quote $ Fn Dynamic (-> Dynamic) (:open :decode)
         'store-struct-input $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn store-struct-input (value)
             if (struct? value)
@@ -3689,7 +3713,7 @@
                 true value
               , value
           :examples $ []
-          :schema $ quote $ Fn Dynamic (-> Dynamic)
+          :schema $ quote $ Fn Dynamic (-> Dynamic) (:open :decode)
         'store-user-input $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn store-user-input (value)
             if
@@ -3702,7 +3726,7 @@
                 _ value
               , value
           :examples $ []
-          :schema $ quote $ Fn Dynamic (-> Dynamic)
+          :schema $ quote $ Fn Dynamic (-> Dynamic) (:open :decode)
         'user $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def user
             User :name || :id || :nickname None :avatar None :password ||
@@ -3820,7 +3844,7 @@
             match message
               (:part/snapshot key epoch revision view)
                 do
-                  swap! *partitions assoc key $ %{} PartitionSlot (:epoch epoch) (:revision revision) (:view view)
+                  swap! *partitions assoc key $ PartitionSlot :epoch epoch :revision revision :view view
                   ws-send! $ schema/ClientMessage :part/ack key epoch revision
                   hooks/after-partition-update! key @*partitions
               (:part/patch key epoch deltas)
@@ -4063,7 +4087,7 @@
                       Result (Map Tag Number) String
                     try-decode-map-as value $ Map Tag Number
                   store $ {} $ :value 1
-                  changes $ [] $ %:: patch-schema/change-op :assoc :value 2
+                  changes $ [] $ patch-schema/change-op :assoc :value 2
                 assert=
                   Result :ok $ {} $ :value 2
                   validate-server-patch store 7 7 changes decode-result
@@ -4087,8 +4111,8 @@
                       Result (Map Tag Number) String
                     try-decode-map-as value $ Map Tag Number
                   store $ {} $ :stable 1
-                  changes $ [] (%:: patch-schema/change-op :assoc :temporary 2)
-                    %:: patch-schema/change-op :update :missing $ %:: patch-schema/change-op :replace 3
+                  changes $ [] (patch-schema/change-op :assoc :temporary 2)
+                    patch-schema/change-op :update :missing $ patch-schema/change-op :replace 3
                   expected $ Result :err $ ClientPatchError :invalid-patch
                     PatchError :missing-node $ [] $ PatchPathSegment :field :missing
                 assert= expected $ validate-server-patch store 9 9 changes decode-result
@@ -4540,8 +4564,7 @@
           :schema $ quote $ Fn schema/DomainOp Number String Number (-> Unit) (:features :io :state)
         'empty-diff-stats $ %{} 'CodeEntry
           :doc "|Zero work statistics used when an existing recovery state already requires a snapshot and no diff runs."
-          :code $ quote $ def empty-diff-stats
-            %{} DiffStats (:visited-nodes 0) (:emitted-ops 0)
+          :code $ quote $ def empty-diff-stats (DiffStats :visited-nodes 0 :emitted-ops 0)
           :examples $ []
           :schema $ quote DiffStats
         'empty-partition-metrics $ %{} 'CodeEntry (:doc |)
@@ -4650,6 +4673,11 @@
                   swap! *dirty-clients include sid
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :state)
+        'legacy-false? $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn legacy-false? (value)
+            or (nil? value) (&= false value)
+          :examples $ []
+          :schema $ quote $ Fn Dynamic (-> Bool) (:open :reflect)
         'mark-all-partitions-dirty! $ %{} 'CodeEntry
           :doc "|Used when the whole database may have changed (reel reset/merge, hot reload)."
           :code $ quote $ defn mark-all-partitions-dirty! ()
@@ -4733,13 +4761,13 @@
                   initial $ {} (:status :active) (:acked-rev 3) (:dirty-rev 4) (:in-flight? false) (:needs-snapshot? false)
                   after-first-backpressure $ next-sync-send-state initial 4
                     {} $ :value 4
-                    %:: wss.core/WssSendOutcome :backpressured
+                    wss.core/WssSendOutcome :backpressured
                   after-latest-backpressure $ next-sync-send-state (assoc after-first-backpressure :dirty-rev 7) 7
                     {} $ :value 7
-                    %:: wss.core/WssSendOutcome :backpressured
+                    wss.core/WssSendOutcome :backpressured
                   accepted-latest $ next-sync-send-state (assoc after-latest-backpressure :dirty-rev 9) 9
                     {} $ :value 9
-                    %:: wss.core/WssSendOutcome :accepted
+                    wss.core/WssSendOutcome :accepted
                 assert=
                   {} (:status :active) (:acked-rev 9) (:dirty-rev 9) (:in-flight? false) (:needs-snapshot? false) (:slow-client? false) (:last-send-outcome :accepted)
                   next-sync-ack-state accepted-latest 9
@@ -4826,7 +4854,7 @@
                   {} $ :status :active
                   , 7
                     {} $ :value 1
-                    %:: wss.core/WssSendOutcome :accepted
+                    wss.core/WssSendOutcome :accepted
               :tags $ #{} :server
             %{} 'TestEntry (:name |oversized-payload-requires-snapshot)
               :code $ quote $ assert=
@@ -4835,7 +4863,7 @@
                   {} $ :status :active
                   , 7
                     {} $ :value 1
-                    %:: wss.core/WssSendOutcome :too-large
+                    wss.core/WssSendOutcome :too-large
               :tags $ #{} :server
             %{} 'TestEntry (:name |closed-clears-pending-send)
               :code $ quote $ assert=
@@ -4845,7 +4873,7 @@
                     :sent-store $ {} $ :value 1
                   , 7
                     {} $ :value 1
-                    %:: wss.core/WssSendOutcome :closed
+                    wss.core/WssSendOutcome :closed
               :tags $ #{} :server
             %{} 'TestEntry (:name |backpressure-preserves-latest-dirty-revision)
               :code $ quote $ assert=
@@ -4854,7 +4882,7 @@
                   {} (:status :active) (:acked-rev 5) (:dirty-rev 6)
                   , 7
                     {} $ :value 1
-                    %:: wss.core/WssSendOutcome :backpressured
+                    wss.core/WssSendOutcome :backpressured
               :tags $ #{} :server
             %{} 'TestEntry (:name |preserves-extra-fields-and-newer-dirty-revision)
               :code $ quote $ let
@@ -5253,9 +5281,9 @@
           :tests $ []
             %{} 'TestEntry (:name |budget-exceeded-discards-partial-path)
               :code $ quote $ let
-                  stats $ %{} DiffStats (:visited-nodes 3) (:emitted-ops 1)
-                  reason $ %:: recollect.diff/DiffBudgetReason :visited-nodes
-                  outcome $ %:: recollect.diff/DiffOutcome :budget-exceeded reason stats
+                  stats $ DiffStats :visited-nodes 3 :emitted-ops 1
+                  reason $ recollect.diff/DiffBudgetReason :visited-nodes
+                  outcome $ recollect.diff/DiffOutcome :budget-exceeded reason stats
                 assert=
                   SyncDiffPlan :snapshot stats $ Some reason
                   select-sync-diff outcome
@@ -5263,11 +5291,11 @@
             %{} 'TestEntry
               :name |complete-selects-idle-patch-and-operation-fallback
               :code $ quote $ let
-                  stats $ %{} DiffStats (:visited-nodes 1) (:emitted-ops 1)
-                  change $ %:: recollect.schema/change-op :replace 2
-                  idle-outcome $ %:: recollect.diff/DiffOutcome :complete ([]) stats
-                  patch-outcome $ %:: recollect.diff/DiffOutcome :complete ([] change) stats
-                  large-outcome $ %:: recollect.diff/DiffOutcome :complete (repeat change 65) stats
+                  stats $ DiffStats :visited-nodes 1 :emitted-ops 1
+                  change $ recollect.schema/change-op :replace 2
+                  idle-outcome $ recollect.diff/DiffOutcome :complete ([]) stats
+                  patch-outcome $ recollect.diff/DiffOutcome :complete ([] change) stats
+                  large-outcome $ recollect.diff/DiffOutcome :complete (repeat change 65) stats
                 assert= (SyncDiffPlan :idle stats) (select-sync-diff idle-outcome)
                 assert=
                   SyncDiffPlan :patch ([] change) stats
@@ -5276,9 +5304,7 @@
               :tags $ #{} :server
             %{} 'TestEntry (:name |real-budget-overflow-is-atomic)
               :code $ quote $ let
-                  budget $ %{} DiffBudget
-                    :max-visited $ Some 3
-                    :max-emitted None
+                  budget $ DiffBudget :max-visited (Some 3) :max-emitted None
                   outcome $ diff-twig-budgeted ([] 1 2 3) ([] 1 2 4) ({}) budget
                   plan $ select-sync-diff outcome
                 match plan
@@ -5286,7 +5312,7 @@
                     do
                       assert= 3 $ :visited-nodes stats
                       assert=
-                        Some $ %:: recollect.diff/DiffBudgetReason :visited-nodes
+                        Some $ recollect.diff/DiffBudgetReason :visited-nodes
                         , reason
                   _ $ assert |overflow-must-select-snapshot false
               :tags $ #{} :server
@@ -5358,7 +5384,7 @@
                   &= :active $ .unwrap $ get state :status
                   let
                       flag $ .unwrap-or (get state :in-flight?) false
-                    or (nil? flag) (&= false flag)
+                    legacy-false? flag
                 let
                     db $ reel-db reel
                   if-let
@@ -5371,7 +5397,7 @@
                         needs-snapshot? $ let
                             flag $ .unwrap-or (get state :needs-snapshot?) true
                           or
-                            not $ or (nil? flag) (&= false flag)
+                            not $ legacy-false? flag
                             .none? old-store-option
                         diff-start $ now-ms
                         diff-plan $ if needs-snapshot? (SyncDiffPlan :snapshot empty-diff-stats None)
@@ -5422,9 +5448,7 @@
         'sync-diff-budget $ %{} 'CodeEntry
           :doc "|Deterministic per-client diff budget; snapshot size and transport admission remain independent limits."
           :code $ quote $ def sync-diff-budget
-            %{} DiffBudget
-              :max-visited $ Some sync-diff-visited-limit
-              :max-emitted $ Some sync-diff-emitted-limit
+            DiffBudget :max-visited (Some sync-diff-visited-limit) :max-emitted $ Some sync-diff-emitted-limit
           :examples $ []
           :schema $ quote DiffBudget
         'sync-diff-emitted-limit $ %{} 'CodeEntry

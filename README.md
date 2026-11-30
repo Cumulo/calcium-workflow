@@ -2,9 +2,9 @@
 
 > template for mini realtime apps, based on calcit-js eco. But with calcit-rs runtime.
 
-### Calcit 0.46.0 迁移候选
+### Calcit 0.52.0 迁移
 
-前后端需同时升级到 Calcit / `@calcit/procs` 0.46.0，并重新安装依赖、生成前后端代码；服务端沿用原路径和部署方式。依赖已发布的 Cumulo Reel 0.3.14；Recollect 精确使用已发布的 0.46 维护标签 `0.3.15-calcit.0.46.0`，不与面向 0.47.1 的正式 0.3.15 混用。
+前后端需配套升级到 Calcit / `@calcit/procs` 0.52.0，重新安装依赖并生成前端；部署服务端前须确认服务器已安装 0.52.0 和相应模块，再重启服务。原前端与服务端路径、WebSocket 协议和存档解码行为保持不变。依赖使用正式发布的 Cumulo Reel 0.3.16 与 Recollect 0.3.17。
 
 ### 历史：Calcit 0.45.1 升级
 
@@ -22,8 +22,8 @@ Recollect 0.3.14、WS-EDN 0.3.2、WSS 0.2.47 和标准库 0.2.59。浏览器运�
 
 ### Usages
 
-Install Node.js 24, Yarn 4.18.0, and [Calcit CLI 0.46.0](https://github.com/calcit-lang/calcit/releases/tag/0.46.0).
-The local CLI must stay at `0.46.0`, matching `deps.cirru` and `@calcit/procs`.
+Install Node.js 24, Yarn 4.18.0, and [Calcit CLI 0.52.0](https://github.com/calcit-lang/calcit/releases/tag/0.52.0).
+The local CLI must stay at `0.52.0`, matching `deps.cirru` and `@calcit/procs`.
 
 Install the dependencies declared in `deps.cirru` with `caps --strict --ci`.
 They are linked under `.calcit/modules/` from the immutable module cache.
