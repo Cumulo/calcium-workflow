@@ -3194,6 +3194,21 @@
                 (:err detail) (includes? detail |title)
                 _ false
             :tags $ #{} :client :schema :server
+        'decode-patched-store $ %{} 'CodeEntry
+          :doc "|Reconstruct a fully validated Store from an isolated patch map; only publish after this succeeds."
+          :code $ quote $ defn decode-patched-store (value)
+            try-decode-map-as
+              ->
+                decode-map-as value $ Map Tag Dynamic
+                update :session store-struct-input
+                update :attached store-struct-input
+                update :router store-struct-input
+                update :user store-user-input
+              , 'app.schema/Store
+          :examples $ []
+          :schema $ quote $ Fn Dynamic
+            -> $ Result Store String
+            :open :decode
         'decode-query $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-query (data)
             let
@@ -3872,7 +3887,7 @@
           :code $ quote $ defn apply-server-patch! (base-revision revision changes)
             match @*store
               (:ready store)
-                match (validate-server-patch store @*sync-revision base-revision changes schema/decode-store)
+                match (validate-store-patch store @*sync-revision base-revision changes)
                   (:ok next-store)
                     do
                       reset! *store $ ClientState :ready next-store
@@ -4196,6 +4211,24 @@
                       _ false
                   _ false
               :tags $ #{} :client
+        'validate-store-patch $ %{} 'CodeEntry
+          :doc "|Apply wire changes to a map projected from the validated Store, then reconstruct the entire nominal Store before publishing."
+          :code $ quote $ defn validate-store-patch (store local-revision base-revision changes)
+            if (= base-revision local-revision)
+              match
+                .apply-to (patch-batch changes) (schema/store-struct-input store)
+                (:ok next-wire)
+                  match (schema/decode-patched-store next-wire)
+                    (:ok validated) (Result :ok validated)
+                    (:err detail)
+                      Result :err $ ClientPatchError :invalid-result detail
+                (:err error)
+                  Result :err $ ClientPatchError :invalid-patch error
+              Result :err $ ClientPatchError :revision-mismatch base-revision local-revision
+          :examples $ []
+          :schema $ quote $ Fn schema/Store Number Number (List recollect.schema/change-op)
+            -> $ Result schema/Store ClientPatchError
+            :open :decode
       :ns $ %{} 'NsEntry
         :doc "|Template browser runtime (do not edit per app): connection lifecycle, validated Store patches, partition caches with ACK/resync, cold-query transport. Business code is reached only through app.hooks.client."
         :code $ quote $ ns app.sync.client

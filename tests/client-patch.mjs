@@ -17,7 +17,7 @@ const client = await load("app.sync.client.mjs");
 const { validate_server_patch } = client;
 const ws = await load("ws-edn.client.mjs");
 const { change_op } = await load("recollect.schema.mjs");
-const { database, session, decode_store, decode_server_message, decode_client_message } = await load("app.schema.mjs");
+const { database, session, UserView, decode_store, decode_server_message, decode_client_message } = await load("app.schema.mjs");
 const { twig_container, twig_shared } = await load("app.twig.container.mjs");
 const tags = c.init_tags(["assoc", "update", "replace"]);
 const op = (tag, ...args) => c._PCT__$o__$o_(change_op, tags[tag], ...args);
@@ -98,6 +98,7 @@ try {
   c.reset_$x_(client._$s_sync_revision, 9);
   for (const changes of [
     list(op("replace", "different-type")),
+    list(op("replace", c.parse_cirru_edn("{}"))),
     list(op("assoc", keys.count, 2), op("assoc", keys.color, 42)),
     list(op("update", keys.session, op("assoc", keys.id, c._PCT__$o__$o_(c.Option, c.newTag("some"), "bad-id")))),
   ]) {
@@ -120,16 +121,38 @@ try {
   assert.equal(ack.tag.value, "ok");
   assert.equal(ack.get(1).tag.value, "sync/ack");
   assert.equal(ack.get(1).get(1), 10);
+  // Match the real server's serialized login patch, including its nested UserView.
+  const classes = c._$n__$M_(c.newTag("Option"), c.Option, c.newTag("UserView"), UserView, c.newTag("change-op"), change_op);
+  const wireChanges = c.parse_cirru_edn("[] $ %:: 'change-op 'assoc :user $ %:: 'Option 'some $ %{} 'UserView (:id |test-id) (:name |test-user) (:avatar $ %:: 'Option 'none) (:nickname $ %:: 'Option 'some |test-user)", classes);
+  sent.length = 0;
+  client.apply_server_patch_$x_(10, 11, wireChanges);
+  assert.equal(c.deref(client._$s_sync_revision), 11, "wire login patch must be applied and acknowledged");
+  assert.equal(c.get(c.deref(client._$s_store).get(1), fields.user).get(1).tag.value, "some");
+  assert.equal(sent.length, 1);
+  const loginAck = decode_client_message(c.parse_cirru_edn(sent[0]));
+  assert.equal(loginAck.tag.value, "ok");
+  assert.equal(loginAck.get(1).tag.value, "sync/ack");
+  assert.equal(loginAck.get(1).get(1), 11);
+  const beforeInvalidWire = c.deref(client._$s_store);
+  const invalidWire = c.parse_cirru_edn("[] $ %:: 'change-op 'assoc :user $ %:: 'Option 'some $ %{} 'UserView (:id 42) (:name |test-user) (:avatar $ %:: 'Option 'none) (:nickname $ %:: 'Option 'some |test-user)", classes);
+  sent.length = 0;
+  client.apply_server_patch_$x_(11, 12, invalidWire);
+  assert.strictEqual(c.deref(client._$s_store), beforeInvalidWire);
+  assert.equal(c.deref(client._$s_sync_revision), 11);
+  assert.equal(sent.length, 1);
+  const invalidResume = decode_client_message(c.parse_cirru_edn(sent[0]));
+  assert.equal(invalidResume.get(1).tag.value, "sync/resume");
+  assert.equal(invalidResume.get(1).get(1), 11);
   const published = c.deref(client._$s_store);
   sent.length = 0;
-  client.apply_server_patch_$x_(9, 11, list(op("assoc", keys.count, 3)));
+  client.apply_server_patch_$x_(9, 12, list(op("assoc", keys.count, 3)));
   assert.strictEqual(c.deref(client._$s_store), published);
-  assert.equal(c.deref(client._$s_sync_revision), 10);
+  assert.equal(c.deref(client._$s_sync_revision), 11);
   assert.equal(sent.length, 1);
   const resume = decode_client_message(c.parse_cirru_edn(sent[0]));
   assert.equal(resume.tag.value, "ok");
   assert.equal(resume.get(1).tag.value, "sync/resume");
-  assert.equal(resume.get(1).get(1), 10);
+  assert.equal(resume.get(1).get(1), 11);
 } finally {
   console.error = consoleError;
   console.warn = consoleWarn;
