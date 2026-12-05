@@ -302,7 +302,12 @@
                     format-cirru-edn $ [] username password
               , &unit
           :examples $ []
-          :schema $ quote $ Fn String String Bool (-> respo.schema/EventHandler) (:features :io :js-ffi :state)
+          :schema $ quote $ Fn String String Bool
+            -> $ Fn respo.schema/RespoEvent
+              Fn schema/Op (-> Unit) (:features :io :state)
+              -> Unit
+              :features :io :state
+            :features :io :js-ffi :state
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.login
           :require
