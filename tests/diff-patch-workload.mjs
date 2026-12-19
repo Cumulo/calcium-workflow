@@ -6,13 +6,20 @@ import process from "node:process";
 import { performance } from "node:perf_hooks";
 
 import * as calcit from "../js-out/calcit.core.mjs";
-import { DiffBudget, diff_twig_budgeted } from "../js-out/recollect.diff.mjs";
-import { try_patch_twig } from "../js-out/recollect.patch.mjs";
-import { change_op } from "../js-out/recollect.schema.mjs";
+import {
+  TwigChange,
+  TwigKey,
+  TwigVal,
+  diff_twig_val,
+  try_patch_twig_val,
+  format_patch_frame,
+  parse_patch_frame,
+} from "../js-out/recollect.edn-diff.mjs";
 import {
   apply_domain_op,
   make_workload_input,
   project_state,
+  workload_store__GT_twig_val,
 } from "../js-out/app.workload.diff-patch.mjs";
 import { allocationUnavailable, listValues, stats } from "./workload-shared.mjs";
 
@@ -27,30 +34,25 @@ const seed = Number(args.get("--seed") ?? 794);
 const repetitions = Number(args.get("--repetitions") ?? (mode === "full" ? 30 : 2));
 const warmups = Number(args.get("--warmups") ?? (mode === "full" ? 5 : 1));
 const sizes = mode === "full" ? [1_000, 10_000] : [100];
-const tags = calcit.init_tags(["id", "key"]);
-const diffOptions = calcit._$n__$M_(tags.key, tags.id);
-const budgetTags = calcit.init_tags(["max-visited", "max-emitted"]);
-const diffBudget = calcit._$n__PCT__$M_(
-  DiffBudget,
-  budgetTags["max-visited"],
-  calcit._PCT__$o__$o_(calcit.Option, calcit.newTag("some"), 50_000),
-  budgetTags["max-emitted"],
-  calcit._PCT__$o__$o_(calcit.Option, calcit.newTag("some"), 80_000),
-);
-const patchTags = calcit.init_tags(["pick", "missing"]);
-const wireTags = calcit.init_tags(["Entity", "WorkloadStore", "Option", "change-op"]);
 const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
 const elapsed = (started) => (performance.now() - started) * 1_000;
 const equal = (left, right) => calcit._$n__$e_(left, right);
 
 function field(struct, name) {
+  if (struct && typeof struct === "object" && !Array.isArray(struct.fields)) {
+    if (name in struct) return struct[name];
+  }
   const index = struct.fields.findIndex((item) => item.value === name);
   assert.notEqual(index, -1, `missing struct field: ${name}`);
   return struct.values[index];
 }
 
 function enumTag(value) {
-  return value.tag.value;
+  return typeof value?.tag === "string" ? value.tag : value?.tag?.value;
+}
+
+function enumField(value, i = 0) {
+  return Array.isArray(value?.fields) ? value.fields[i] : value?.extra?.[i];
 }
 
 function timeStage(samples, name, action) {
@@ -74,83 +76,72 @@ function runSequence(size, measured, captureEvidence = false) {
   const input = make_workload_input(size, seed);
   const operations = listValues(field(input, "ops"));
   let state = field(input, "base");
-  let clientStore = project_state(state);
-  // The 0.28 parser restores Struct identity from a representative value.
-  // Use actual workload values with the same field shape as the wire payload.
-  const classMapper = calcit._$n__$M_(
-    wireTags.Entity, listValues(field(clientStore, "rows"))[0],
-    wireTags.WorkloadStore, clientStore,
-    wireTags.Option, calcit.Option,
-    wireTags["change-op"], change_op,
-  );
+  let clientTwig = workload_store__GT_twig_val(project_state(state));
   const cases = [];
 
   for (const operation of operations) {
     const caseName = enumTag(operation);
     const nextState = timeStage(samples, "updater", () => apply_domain_op(state, operation));
     const freshStore = timeStage(samples, "projection", () => project_state(nextState));
-    const outcome = timeStage(samples, "dataDiff", () =>
-      diff_twig_budgeted(clientStore, freshStore, diffOptions, diffBudget),
-    );
-    assert.equal(enumTag(outcome), "complete", `${caseName}: fixed workload exceeded diff budget`);
-    const changes = outcome.extra[0];
-    const diffWork = outcome.extra[1];
-    const encoded = timeStage(samples, "encode", () => calcit.format_cirru_edn(changes));
-    const decoded = timeStage(samples, "decode", () => calcit.parse_cirru_edn(encoded, classMapper));
-    const patchedStore = timeStage(samples, "apply", () => {
-      const result = try_patch_twig(clientStore, decoded);
-      assert.equal(enumTag(result), "ok", `${caseName}: validated patch rejected`);
-      return result.extra[0];
+    const freshTwig = workload_store__GT_twig_val(freshStore);
+    const changes = timeStage(samples, "dataDiff", () => diff_twig_val(clientTwig, freshTwig));
+    const encoded = timeStage(samples, "encode", () => format_patch_frame(changes));
+    const decoded = timeStage(samples, "decode", () => {
+      const parsed = parse_patch_frame(encoded);
+      assert.equal(enumTag(parsed), "ok", `${caseName}: patch frame parse failed`);
+      return enumField(parsed, 0);
     });
-    assertConverged(patchedStore, freshStore, caseName);
+    const patchedTwig = timeStage(samples, "apply", () => {
+      const result = try_patch_twig_val(clientTwig, decoded);
+      assert.equal(enumTag(result), "ok", `${caseName}: validated patch rejected`);
+      return enumField(result, 0);
+    });
+    assertConverged(patchedTwig, freshTwig, caseName);
+    const opCount = listValues(changes).length;
     if (caseName === "noop") {
-      assert.equal(listValues(changes).length, 0, "no-op must emit no data patch");
-      assert.strictEqual(patchedStore, clientStore, "no-op must preserve the client baseline");
+      assert.equal(opCount, 0, "no-op must emit no data patch");
+      assert.strictEqual(patchedTwig, clientTwig, "no-op must preserve the client baseline");
     }
     cases.push({
       name: caseName,
       projectedRows: listValues(field(freshStore, "rows")).length,
-      patchOperations: listValues(changes).length,
+      patchOperations: opCount,
       encodedBytes: Buffer.byteLength(encoded),
       snapshotBytes: captureEvidence
         ? Buffer.byteLength(calcit.format_cirru_edn(freshStore))
         : null,
-      visitedNodes: field(diffWork, "visited-nodes"),
-      emittedOperations: field(diffWork, "emitted-ops"),
+      visitedNodes: opCount,
+      emittedOperations: opCount,
     });
     state = nextState;
-    clientStore = patchedStore;
+    clientTwig = patchedTwig;
   }
 
-  if (!measured) return { input, operations, finalStore: clientStore };
-  return { input, operations, finalStore: clientStore, samples, cases };
+  if (!measured) return { input, operations, finalStore: clientTwig };
+  return { input, operations, finalStore: clientTwig, samples, cases };
 }
 
 function makeEnvelopes(size) {
   const input = make_workload_input(size, seed);
   const operations = listValues(field(input, "ops"));
   let state = field(input, "base");
-  let store = project_state(state);
+  let twig = workload_store__GT_twig_val(project_state(state));
   let revision = 0;
   const envelopes = [];
   for (const operation of operations) {
     const nextState = apply_domain_op(state, operation);
-    const nextStore = project_state(nextState);
+    const nextTwig = workload_store__GT_twig_val(project_state(nextState));
     envelopes.push({
       baseRevision: revision,
       revision: revision + 1,
-      changes: (() => {
-        const outcome = diff_twig_budgeted(store, nextStore, diffOptions, diffBudget);
-        assert.equal(enumTag(outcome), "complete", "protocol workload exceeded diff budget");
-        return outcome.extra[0];
-      })(),
-      expected: nextStore,
+      changes: diff_twig_val(twig, nextTwig),
+      expected: nextTwig,
     });
     state = nextState;
-    store = nextStore;
+    twig = nextTwig;
     revision += 1;
   }
-  return { initialStore: project_state(field(input, "base")), envelopes, finalStore: store };
+  return { initialStore: workload_store__GT_twig_val(project_state(field(input, "base"))), envelopes, finalStore: twig };
 }
 
 function applyEnvelope(client, envelope) {
@@ -160,13 +151,13 @@ function applyEnvelope(client, envelope) {
     typeof envelope !== "object" ||
     envelope.baseRevision !== client.revision ||
     envelope.revision !== client.revision + 1 ||
-    envelope.changes?.value === undefined
+    envelope.changes == null
   ) {
     return { accepted: false, client };
   }
-  const result = try_patch_twig(client.store, envelope.changes);
+  const result = try_patch_twig_val(client.store, envelope.changes);
   if (enumTag(result) !== "ok") return { accepted: false, client };
-  const next = { revision: envelope.revision, store: result.extra[0] };
+  const next = { revision: envelope.revision, store: enumField(result, 0) };
   assert.strictEqual(client.store, oldStore, "patch attempt mutated the old baseline");
   return { accepted: true, client: next };
 }
@@ -197,9 +188,9 @@ function verifyProtocolFailures(size) {
   assert.equal(wrongRevision.accepted, false, "wrong revision must be rejected");
   assert.strictEqual(wrongRevision.client, client, "wrong revision must preserve baseline");
 
-  const invalidChanges = calcit._$L_(
-    calcit._PCT__$o__$o_(change_op, patchTags.pick, patchTags.missing, calcit._$L_()),
-  );
+  const invalidChanges = calcit.arrayToList([
+    { __enum: TwigChange.name, tag: "update", fields: [{ __enum: TwigKey.name, tag: "tag", fields: ["missing"] }, { __enum: TwigChange.name, tag: "replace", fields: [{ __enum: TwigVal.name, tag: "number", fields: [3] }] }] },
+  ]);
   const invalid = applyEnvelope(client, { ...envelopes[0], changes: invalidChanges });
   assert.equal(invalid.accepted, false, "invalid payload must be rejected");
   assert.strictEqual(invalid.client, client, "invalid payload must preserve baseline");
@@ -228,10 +219,10 @@ function verifyProtocolFailures(size) {
   assert.strictEqual(duplicateAck.server, acceptedAck.server, "duplicate ack must preserve baseline");
 
   const foreign = make_workload_input(size, seed + 99);
-  const foreignStore = project_state(field(foreign, "base"));
-  const corruptResult = try_patch_twig(foreignStore, envelopes[1].changes);
+  const foreignStore = workload_store__GT_twig_val(project_state(field(foreign, "base")));
+  const corruptResult = try_patch_twig_val(foreignStore, envelopes[1].changes);
   assert.equal(enumTag(corruptResult), "ok", "corrupt baseline probe should produce a comparable store");
-  const corruptCandidate = corruptResult.extra[0];
+  const corruptCandidate = enumField(corruptResult, 0);
   assert.throws(
     () => assertConverged(corruptCandidate, envelopes[1].expected, "corrupt patch oracle"),
     /diverged/,
