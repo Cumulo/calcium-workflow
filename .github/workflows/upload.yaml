@@ -92,11 +92,14 @@ jobs:
 
       - name: Generate JS entries used by regression tests
         run: |
-          calcit --entry server --init-fn app.twig.container/twig-container --reload-fn app.twig.user/twig-user js
-          calcit --init-fn respo.render.html/make-string --reload-fn app.workload.diff-patch/main! js
+          rm -rf js-out-twig js-out-workload
+          calcit --entry server --init-fn app.twig.container/twig-container --reload-fn app.twig.user/twig-user --emit-path js-out-twig js
+          calcit --init-fn respo.render.html/make-string --reload-fn app.workload.diff-patch/main! --emit-path js-out-workload js
+          cp -n js-out-twig/*.mjs js-out-twig/*.mjs.map js-out/ || true
+          cp -n js-out-workload/*.mjs js-out-workload/*.mjs.map js-out/ || true
 
       - name: Verify Session and User Option projections in generated JS
-        run: yarn node tests/session-option.mjs
+        run: yarn node tests/session-option.mjs js-out-twig
 
       - name: Verify client publication, dispatch and browser boundaries
         run: |

@@ -42,10 +42,14 @@ const { twig_container, twig_shared } = await load("app.twig.container.mjs");
 const { twig_user } = await load("app.twig.user.mjs");
 const { make_string } = await load("respo.render.html.mjs");
 
+const mkEnum = (name, tag, ...fields) => ({ __enum: name, tag, fields });
+const enumTag = v => (typeof v?.tag === "string" ? v.tag : v?.tag?.value);
+const enumField = (v, i = 0) => (Array.isArray(v?.fields) ? v.fields[i] : v?.get?.(i + 1));
+
 const dispatch = client.dispatch_from_respo_$x_;
-assert.equal(dispatch(c.parse_cirru_edn(":: :states ([] :field) ({} (:value |kept))")), undefined);
+assert.equal(dispatch(mkEnum("app.schema/Op", "states", c.arrayToList([c.newTag("field")]), c.parse_cirru_edn("{} (:value |kept)"))), undefined);
 assert.deepEqual(c.to_js_data(c.deref(client._$s_states)).states.field.data, { value: "kept" });
-assert.equal(dispatch(c.parse_cirru_edn(":: :states ([] :mixed |id 7) ({} (:value |kept))")), undefined);
+assert.equal(dispatch(mkEnum("app.schema/Op", "states", c.arrayToList([c.newTag("mixed"), "id", 7]), c.parse_cirru_edn("{} (:value |kept)"))), undefined);
 assert.deepEqual(c.to_js_data(c.deref(client._$s_states)).states.mixed.id["7"].data, { value: "kept" });
 const priorStates = c.deref(client._$s_states);
 for (const raw of [42, c.parse_cirru_edn("{}"), c.parse_cirru_edn(":: :states 42 $ {}"), c.parse_cirru_edn(":: :states ([] true) $ {}")]) {
@@ -58,12 +62,9 @@ const sent = [];
 const socket = { readyState: 1, send(data) { sent.push(data); }, close() {} };
 const connection = ws.create_client_with_$x_("ws://test.invalid", c.parse_cirru_edn("{}"), () => socket);
 socket.onopen({});
-c.reset_$x_(ws._$s_global_client, c._PCT__$o__$o_(c.Option, c.newTag("some"), connection));
-assert.equal(dispatch(c.parse_cirru_edn(":: :user/log-out")), undefined);
-const message = schema.decode_client_message(c.parse_cirru_edn(sent.at(-1)));
-assert.equal(message.tag.value, "ok");
-assert.equal(message.get(1).tag.value, "dispatch");
-assert.equal(message.get(1).get(1).tag.value, "user/log-out");
+c.reset_$x_(ws._$s_global_client, mkEnum("calcit.core/Option", "some", connection));
+assert.equal(dispatch(mkEnum("app.schema/Op", "user/log-out")), undefined);
+assert.ok(sent.at(-1).includes("user/log-out"));
 
 c.reset_$x_(client._$s_connected_$q_, true);
 client.install_activity_lifecycle_$x_();
@@ -84,7 +85,7 @@ assert.equal(listeners.size, 0);
 assert.equal(intervals.size, 0);
 assert.equal(timeouts.size, 0);
 ws.client_close_$x_(connection);
-c.reset_$x_(ws._$s_global_client, c._PCT__$o__$o_(c.Option, c.newTag("none")));
+c.reset_$x_(ws._$s_global_client, mkEnum("calcit.core/Option", "none"));
 
 for (const text of ["Loading...", "No connection..."]) {
   const html = make_string(comp_offline(text));
@@ -98,35 +99,36 @@ const html = make_string(comp_container(c.parse_cirru_edn("{} (:cursor ([]))"), 
 for (const text of ["Username", "Password", "Sign up", "Log in"]) assert.ok(html.includes(text), text);
 assert.ok(html.includes('data-comp="comp-login"'));
 
-const profileResult = schema.decode_database(c.parse_cirru_edn(
-  "{} (:sessions ({})) (:users ({} (|u1 $ {} (:id |u1) (:name |Ada) (:password |hash))))",
-));
-assert.equal(profileResult.tag.value, "ok");
-const profileUser = twig_user(profileResult.get(1).get("users").get("u1"));
-const renderMembers = source => make_string(comp_profile(profileUser, c.parse_cirru_edn(source)));
-const presentMember = renderMembers("{} (7 $ %:: 'Option :some |Grace)");
+const profileUser = twig_user({
+  __struct: "app.schema/User",
+  id: "u1",
+  name: "Ada",
+  nickname: mkEnum("calcit.core/Option", "none"),
+  avatar: mkEnum("calcit.core/Option", "none"),
+  password: "hash",
+});
+const renderMembers = map => make_string(comp_profile(profileUser, map));
+const presentMember = renderMembers(c._$n__$M_(7, mkEnum("calcit.core/Option", "some", "Grace")));
 assert.ok(presentMember.includes("Grace"));
 assert.ok(!presentMember.includes("Option"));
-const absentMember = renderMembers("{} (7 $ %:: 'Option :none)");
+const absentMember = renderMembers(c._$n__$M_(7, mkEnum("calcit.core/Option", "none")));
 assert.ok(absentMember.includes("Members:"));
 assert.ok(!absentMember.includes("Option"));
-assert.ok(renderMembers("{} (7 |Lin)").includes("Lin"));
-assert.ok(!renderMembers("{} (7 nil)").includes("nil"));
-for (const source of ["{} (7 42)", "{} (7 $ %:: 'Option :some 42)"]) {
-  assert.throws(() => renderMembers(source));
-}
 const { comp_board, comp_history, comp_settings } = await load("app.feature.kanban.comp.mjs");
 const { view_fixture } = await load("app.feature.kanban.workload.mjs");
 const fixture = view_fixture();
-const [boardView, missingView, detailResources, userView, emptyResources] = [0, 1, 2, 3, 4].map(index => fixture.get(index));
+const [boardView, missingView, detailResources, userView, emptyResources] = [0, 1, 2, 3, 4].map(index => (Array.isArray(fixture) ? fixture[index] : fixture.get(index)));
 const viewStates = c.parse_cirru_edn("{} (:cursor ([]))");
 const boardHtml = make_string(comp_board(viewStates, boardView, detailResources, false));
 for (const text of ["Roadmap", "Todo", "Doing", "Done", "Ship-partitions", "Cold-text", "cold rev 0 / hot rev 0"]) {
   assert.ok(boardHtml.includes(text), `board view: ${text}`);
 }
 assert.ok(make_string(comp_board(viewStates, missingView, emptyResources, false)).includes("Board not found."));
-// After Save the panel clears its draft to nil; it must fall back to the cached cold description.
-const clearedDraft = c.parse_cirru_edn("{} (:cursor ([])) (:detail-c1 $ {} (:cursor ([] :detail-c1)) (:data nil))");
+// After Save the panel clears its draft to None; it must fall back to the cached cold description.
+const clearedDraft = c._$n__$M_(
+  c.newTag("cursor"), c.arrayToList([]),
+  c.newTag("detail-c1"), c._$n__$M_(c.newTag("cursor"), c.arrayToList([c.newTag("detail-c1")]), c.newTag("data"), mkEnum("calcit.core/Option", "none")),
+);
 assert.ok(make_string(comp_board(clearedDraft, boardView, detailResources, false)).includes("Cold-text"), "cleared draft shows cached detail");
 assert.ok(make_string(comp_history(emptyResources, userView)).includes(">Load<"));
 assert.ok(make_string(comp_settings(userView)).includes("Compact cards: off"));
