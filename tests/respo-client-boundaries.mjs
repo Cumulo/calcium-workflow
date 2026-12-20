@@ -18,6 +18,12 @@ globalThis.document = {
 };
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: true } });
 globalThis.window = {
+  innerWidth: 1024,
+  innerHeight: 768,
+  devicePixelRatio: 1,
+  document: globalThis.document,
+  onbeforeunload() {},
+  matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
   addEventListener(name, callback) {
     if (!listeners.has(name)) listeners.set(name, new Set());
     listeners.get(name).add(callback);
@@ -26,6 +32,8 @@ globalThis.window = {
     listeners.get(name)?.delete(callback);
     if (listeners.get(name)?.size === 0) listeners.delete(name);
   },
+  postMessage() {},
+  open: () => null,
 };
 globalThis.setInterval = (callback, ms) => { const id = ++timerId; intervals.set(id, { callback, ms }); return id; };
 globalThis.clearInterval = id => intervals.delete(id);
