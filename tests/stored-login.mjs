@@ -23,13 +23,25 @@ const storage = {
   removeItem() {},
   clear() {},
 };
-globalThis.window = { localStorage: storage };
 globalThis.document = {
   querySelector() { return null; },
   createElement(tag) {
     assert.equal(tag, "canvas");
     return { getContext(kind) { assert.equal(kind, "2d"); return {}; } };
   },
+};
+globalThis.window = {
+  innerWidth: 1024,
+  innerHeight: 768,
+  devicePixelRatio: 1,
+  document: globalThis.document,
+  localStorage: storage,
+  onbeforeunload() {},
+  matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  addEventListener() {},
+  removeEventListener() {},
+  postMessage() {},
+  open: () => null,
 };
 const load = name => import(pathToFileURL(resolve(output, name)).href);
 const { stored_login } = await load("app.sync.client.mjs");
