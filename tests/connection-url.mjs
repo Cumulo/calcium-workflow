@@ -12,20 +12,7 @@ globalThis.document = {
     return { getContext(kind) { assert.equal(kind, "2d"); return {}; } };
   },
 };
-globalThis.location = {
-  href: "https://example.com/",
-  origin: "https://example.com",
-  protocol: "https:",
-  host: "example.com",
-  hostname: "example.com",
-  port: "",
-  pathname: "/",
-  search: "",
-  hash: "",
-  assign() {},
-  replace() {},
-  reload() {},
-};
+globalThis.location = { href: "https://example.com/", host: "example.com", hostname: "example.com", port: "", hash: "", pathname: "/", origin: "https://example.com", search: "", protocol: "https:", assign() {}, replace() {}, reload() {} };
 const { connection_url } = await import(pathToFileURL(entry).href);
 const cases = [
   ["", "ws://example.com:5021"],

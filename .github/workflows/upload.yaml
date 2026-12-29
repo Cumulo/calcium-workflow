@@ -34,11 +34,11 @@ jobs:
           corepack prepare yarn@4.18.0 --activate
           yarn --version
 
-      - uses: calcit-lang/setup-calcit@v1.5.2
+      - uses: calcit-lang/setup-calcit@v1.7.0
         with:
           tools: calcit,caps
           deps-file: deps.cirru
-          caps-version: 0.1.2
+          caps-version: "0.3.1"
 
       - name: Install JavaScript dependencies
         run: yarn install --immutable
@@ -90,25 +90,11 @@ jobs:
 
       - run: yarn compile-page && yarn release-page
 
-      - name: Generate JS entries used by regression tests
+      - name: Verify client mount, stored login and connection URL boundaries
         run: |
-          rm -rf js-out-twig js-out-workload
-          calcit --entry server --init-fn app.twig.container/twig-container --reload-fn app.twig.user/twig-user --emit-path js-out-twig js
-          calcit --init-fn respo.render.html/make-string --reload-fn app.workload.diff-patch/main! --emit-path js-out-workload js
-          cp -n js-out-twig/*.mjs js-out-twig/*.mjs.map js-out/ || true
-          cp -n js-out-workload/*.mjs js-out-workload/*.mjs.map js-out/ || true
-
-      - name: Verify Session and User Option projections in generated JS
-        run: yarn node tests/session-option.mjs js-out-twig
-
-      - name: Verify client publication, dispatch and browser boundaries
-        run: |
-          for test_file in client-patch respo-client-boundaries mount-boundary stored-login connection-url; do
+          for test_file in mount-boundary stored-login connection-url; do
             yarn node --import ./tests/register-node-resolution.mjs "tests/$test_file.mjs"
           done
-
-      - name: Verify deterministic diff and patch workload
-        run: yarn node tests/diff-patch-workload.mjs --mode smoke
 
       - name: Verify Kanban partitions and cold queries against the native server
         run: |

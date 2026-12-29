@@ -23,6 +23,7 @@ const storage = {
   removeItem() {},
   clear() {},
 };
+globalThis.window = { localStorage: storage };
 globalThis.document = {
   querySelector() { return null; },
   createElement(tag) {
@@ -30,31 +31,18 @@ globalThis.document = {
     return { getContext(kind) { assert.equal(kind, "2d"); return {}; } };
   },
 };
-globalThis.window = {
-  innerWidth: 1024,
-  innerHeight: 768,
-  devicePixelRatio: 1,
-  document: globalThis.document,
-  localStorage: storage,
-  onbeforeunload() {},
-  matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-  addEventListener() {},
-  removeEventListener() {},
-  postMessage() {},
-  open: () => null,
-};
 const load = name => import(pathToFileURL(resolve(output, name)).href);
 const { stored_login } = await load("app.sync.client.mjs");
 const c = await load("calcit.core.mjs");
-const enumTag = (v) => (typeof v?.tag === "string" ? v.tag : v?.tag?.value);
-const enumField = (v, i = 0) => (Array.isArray(v?.fields) ? v.fields[i] : v?.get?.(i + 1));
-assert.equal(enumTag(stored_login()), "none");
+const tagOf = (v) => (typeof v?.tag === "string" ? v.tag : v?.tag?.value);
+const fieldOf = (v, i) => (Array.isArray(v?.fields) ? v.fields[i] : v.get(i + 1));
+assert.equal(tagOf(stored_login()), "none");
 raw = "[] |demo |password";
 const present = stored_login();
-assert.equal(enumTag(present), "some");
-assert.deepEqual(c.to_js_data(enumField(present, 0)), ["demo", "password"]);
+assert.equal(tagOf(present), "some");
+assert.deepEqual(c.to_js_data(fieldOf(present, 0)), ["demo", "password"]);
 raw = "[] | |";
-assert.deepEqual(c.to_js_data(enumField(stored_login(), 0)), ["", ""]);
+assert.deepEqual(c.to_js_data(fieldOf(stored_login(), 0)), ["", ""]);
 raw = "[] |demo 42";
 assert.throws(() => stored_login(), /expected string/i);
 raw = "{}";
@@ -68,7 +56,7 @@ const dispatched = [];
 const submit = on_submit("demo", "password", false);
 globalThis.localStorage = storage;
 submit(null, op => { dispatched.push(op); });
-assert.equal(enumTag(dispatched.at(-1)), "user/log-in");
+assert.equal(tagOf(dispatched.at(-1)), "user/log-in");
 assert.equal(writes[0][0], "calcium-storage");
 assert.deepEqual(c.to_js_data(c.parse_cirru_edn(writes[0][1])), ["demo", "password"]);
 writeError = new Error("storage quota denied");
