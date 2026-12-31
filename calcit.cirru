@@ -148,7 +148,7 @@
                     d! $ app.schema/Op :effect/connect
                 <> message $ {} (:font-family ui/font-fancy) (:font-size 16)
                   :color $ hsl 0 0 50
-          :schema $ quote $ Fn String (-> respo.schema/Component)
+          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :state)
         'comp-session-messages $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-session-messages (messages)
             keyed->
@@ -172,14 +172,14 @@
                             -> Unit
                           d! $ schema/Op :session/remove-message $ schema/RemoveMessage :id id
                       <> $ :text message
-          :schema $ quote $ Fn (Map String schema/MessageView) (-> respo.schema/Component)
+          :schema $ quote $ Fn (Map String schema/MessageView) (-> respo.schema/Component) (:features :io :state)
         'comp-status-color $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-status-color (color)
             div $ {} (:class-name css-status-color)
               :style $ let
                   size 24
                 {} (:width size) (:height size) (:background-color color)
-          :schema $ quote $ Fn String (-> respo.schema/Component)
+          :schema $ quote $ Fn String (-> respo.schema/Component) (:features :io :state)
         'css-status-color $ %{} 'CodeEntry
           :code $ quote $ defstyle css-status-color
             {} $ |$0 $ {} (:position :absolute) (:bottom 60) (:left 8) (:border-radius |50%) (:opacity 0.6) (:pointer-events :none)
@@ -347,7 +347,7 @@
                   <> $ if logged-in? |Me |Guest
                   space-x 8
                   <> $ str count-members
-          :schema $ quote $ Fn Bool Number (-> respo.schema/Component)
+          :schema $ quote $ Fn Bool Number (-> respo.schema/Component) (:features :io :state)
         'css-navigation $ %{} 'CodeEntry
           :code $ quote $ defstyle css-navigation
             {} $ |$0 $ {} (:height 48) (:justify-content :space-between) (:padding "|0 16px") (:font-size 16)
@@ -416,7 +416,7 @@
                       js/localStorage.removeItem $ .unwrap-or (get config/site :storage-key) |calcium-workflow
                       , &unit
                   <> "|Log out"
-          :schema $ quote $ Fn schema/UserView (Map K V) (-> respo.schema/Component) (:generics K V) (:features :js-ffi)
+          :schema $ quote $ Fn schema/UserView (Map K V) (-> respo.schema/Component) (:generics K V) (:features :io :js-ffi :state)
         'css-member-label $ %{} 'CodeEntry
           :code $ quote $ defstyle css-member-label
             {} $ |$0 $ {} (:padding "|0 8px")
@@ -600,7 +600,7 @@
                 div
                   {} $ :style $ {} (:padding 16)
                   <> $ if (missing-view? view-option) "|Board not found." "|Loading board..."
-          :schema $ quote $ Fn respo.schema/States (Option schema/PartitionView) app.feature.kanban.resource/Resources Bool (-> respo.schema/Component)
+          :schema $ quote $ Fn respo.schema/States (Option schema/PartitionView) app.feature.kanban.resource/Resources Bool (-> respo.schema/Component) (:features :io :state)
         'comp-card $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-card (board card prev-column next-column compact?)
             let
@@ -650,7 +650,7 @@
                       {} (:margin-left 8) (:font-size 11)
                         :color $ hsl 0 0 65
                     span $ {}
-          :schema $ quote $ Fn app.feature.kanban.schema/Board app.feature.kanban.schema/Card (Option String) (Option String) Bool (-> respo.schema/Component)
+          :schema $ quote $ Fn app.feature.kanban.schema/Board app.feature.kanban.schema/Card (Option String) (Option String) Bool (-> respo.schema/Component) (:features :io :state)
         'comp-card-detail $ %{} 'CodeEntry
           :doc "|Card detail panel fed by the cold cache; shows cached content revision next to the hot detail-rev so staleness is visible."
           :code $ quote $ defcomp comp-card-detail (states board card-id resource)
@@ -717,7 +717,7 @@
                       -> Unit
                     d! $ kanban-op $ app.feature.kanban.schema/KanbanOp :card/edit-detail (:id board) card-id text
                     d! $ schema/Op :states cursor |
-          :schema $ quote $ Fn respo.schema/States app.feature.kanban.schema/Board String app.feature.kanban.resource/DetailResource (-> respo.schema/Component) (:open :decode)
+          :schema $ quote $ Fn respo.schema/States app.feature.kanban.schema/Board String app.feature.kanban.resource/DetailResource (-> respo.schema/Component) (:features :io :state) (:open :decode)
         'comp-draft-input $ %{} 'CodeEntry
           :doc "|Small text input keeping its draft in Respo component state and submitting one domain operation."
           :code $ quote $ defcomp comp-draft-input (states placeholder on-submit)
@@ -753,6 +753,7 @@
           :schema $ quote $ Fn respo.schema/States String
             Fn String $ -> schema/Op
             -> respo.schema/Component
+            :features :io :state
             :open :decode
         'comp-history $ %{} 'CodeEntry
           :doc "|Personal history from cold pages. The private hot partition only announces history-rev, so new events show as a count until the user loads them."
@@ -809,7 +810,7 @@
                           d! $ schema/Op :client/load-history true
                   (:none)
                     span $ {}
-          :schema $ quote $ Fn app.feature.kanban.resource/Resources (Option schema/PartitionView) (-> respo.schema/Component)
+          :schema $ quote $ Fn app.feature.kanban.resource/Resources (Option schema/PartitionView) (-> respo.schema/Component) (:features :io :state)
         'comp-lobby $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-lobby (states view-option)
             div
@@ -863,7 +864,7 @@
                             , name
                         , "|, "
                 (:none) (<> "|Loading lobby...")
-          :schema $ quote $ Fn respo.schema/States (Option schema/PartitionView) (-> respo.schema/Component)
+          :schema $ quote $ Fn respo.schema/States (Option schema/PartitionView) (-> respo.schema/Component) (:features :io :state)
         'comp-settings $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-settings (user-option)
             match (user-in user-option)
@@ -904,7 +905,7 @@
                                   d! accent-op
               (:none)
                 span $ {}
-          :schema $ quote $ Fn (Option schema/PartitionView) (-> respo.schema/Component)
+          :schema $ quote $ Fn (Option schema/PartitionView) (-> respo.schema/Component) (:features :io :state)
         'draft-string-or $ %{} 'CodeEntry
           :code $ quote $ defn draft-string-or (draft fallback)
             match (try-decode-map-as draft String)
