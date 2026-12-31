@@ -52,7 +52,7 @@
           :schema $ quote $ Fn (-> Unit) (:features :io :state)
         'workload-entry! $ %{} 'CodeEntry
           :code $ quote $ defn workload-entry! () (workload/main!) (kanban-workload/main!)
-          :schema $ quote $ Fn (-> Unit)
+          :schema $ quote $ Fn (-> Unit) (:features :io)
       :ns $ %{} 'NsEntry
         :doc "|Browser entry (wiring): main!/reload!, root render and watchers. Runtime lives in app.sync.client; business hooks in app.hooks.client."
         :code $ quote $ ns app.client
@@ -5919,7 +5919,7 @@
                 next-store $ project-state next-state
               workload-view next-store
               , &unit
-          :schema $ quote $ Fn (-> Unit)
+          :schema $ quote $ Fn (-> Unit) (:features :io)
           :tags $ #{} :scaffold
         'make-entity $ %{} 'CodeEntry (:doc "|Construct one deterministic typed entity.")
           :code $ quote $ defn make-entity (seed index)
@@ -6022,7 +6022,7 @@
                         div $ {} (:class-name |workload-row)
                           :data-name $ :id entity
                           :inner-text $ str (:rank entity) |: $ :label entity
-          :schema $ quote $ Fn WorkloadStore (-> respo.schema/Element)
+          :schema $ quote $ Fn WorkloadStore (-> respo.schema/Element) (:features :io)
           :tags $ #{} :scaffold
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.workload.diff-patch $ :require
