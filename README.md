@@ -2,6 +2,8 @@
 
 > template for mini realtime apps, based on calcit-js eco. But with calcit-rs runtime.
 
+Browse `calcit.cirru` online in <a href="https://viewer.calcit-lang.org/?repo=Cumulo/calcium-workflow" target="_blank" rel="noopener noreferrer">Calcit Viewer</a> (template users: update `?repo=<owner>/<repo>` to your own repository).
+
 ### Calcit 0.61.0 迁移
 
 前后端需配套升级到 Calcit / `@calcit/procs` 0.61.0，重新安装依赖并生成前端；部署服务端前须确认服务器已安装 0.61.0 和相应模块，再重启服务。原前端与服务端路径、WebSocket 协议和存档解码行为保持不变。

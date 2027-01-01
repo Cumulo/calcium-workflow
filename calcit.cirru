@@ -142,9 +142,6 @@
                 {}
                   :style $ {} (:cursor :pointer) (:line-height |32px)
                   :on-click $ fn (e d!)
-                    fn-type $ Fn respo.schema/RespoEvent
-                      Fn schema/Op $ -> Unit
-                      -> Unit
                     d! $ app.schema/Op :effect/connect
                 <> message $ {} (:font-family ui/font-fancy) (:font-size 16)
                   :color $ hsl 0 0 50
@@ -155,7 +152,6 @@
               {} $ :style $ {} (:position :fixed) (:top 8) (:right 8) (:z-index 1000)
               -> messages (.to-list)
                 .map $ fn (entry)
-                  fn-type $ Fn (Tuple String schema/MessageView) (-> respo.schema/ChildPair)
                   let
                       id $ nth entry 0
                       message $ nth entry 1
@@ -167,9 +163,6 @@
                           :border-radius 4
                           :cursor :pointer
                         :on-click $ fn (e d!)
-                          fn-type $ Fn respo.schema/RespoEvent
-                            Fn schema/Op $ -> Unit
-                            -> Unit
                           d! $ schema/Op :session/remove-message $ schema/RemoveMessage :id id
                       <> $ :text message
           :schema $ quote $ Fn (Map String schema/MessageView) (-> respo.schema/Component) (:features :io :state)
@@ -238,9 +231,6 @@
                       input $ {} (:placeholder |Username) (:class-name css/input)
                         :value $ .unwrap-or (get state :username) |
                         :on-input $ fn (e d!)
-                          fn-type $ Fn respo.schema/RespoEvent
-                            Fn schema/Op $ -> Unit
-                            -> Unit
                           let
                               value $ event-value e
                             d! $ schema/Op :states cursor $ identity (assoc state :username value)
@@ -249,9 +239,6 @@
                       input $ {} (:placeholder |Password) (:class-name css/input)
                         :value $ .unwrap-or (get state :password) |
                         :on-input $ fn (e d!)
-                          fn-type $ Fn respo.schema/RespoEvent
-                            Fn schema/Op $ -> Unit
-                            -> Unit
                           let
                               value $ event-value e
                             d! $ schema/Op :states cursor $ identity (assoc state :password value)
@@ -277,9 +264,6 @@
         'on-submit $ %{} 'CodeEntry
           :code $ quote $ defn on-submit (username password signup?)
             fn (e dispatch!)
-              fn-type $ Fn respo.schema/RespoEvent
-                Fn schema/Op (-> Unit) (:features :state :io)
-                -> Unit
               dispatch! $ if signup? (app.schema/Op :user/sign-up username password) (app.schema/Op :user/log-in username password)
               when (js-present? js/localStorage)
                 let
@@ -316,9 +300,6 @@
               div
                 {}
                   :on-click $ fn (e d!)
-                    fn-type $ Fn respo.schema/RespoEvent
-                      Fn app.schema/Op $ -> Unit
-                      -> Unit
                     d! $ app.schema/Op :router/change $ app.schema/Router :name :home :target None
                   :style $ {} $ :cursor :pointer
                 <> $ decode-map-as
@@ -330,9 +311,6 @@
                   span $ {} (:inner-text |History)
                     :style $ {} (:cursor :pointer) (:margin-right 16)
                     :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn app.schema/Op $ -> Unit
-                        -> Unit
                       d! $ app.schema/Op :router/change $ app.schema/Router :name :history :target None
                       d! $ app.schema/Op :client/load-history false
                   span $ {}
@@ -340,9 +318,6 @@
                   {}
                     :style $ {} $ :cursor |pointer
                     :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn app.schema/Op $ -> Unit
-                        -> Unit
                       d! $ app.schema/Op :router/change $ app.schema/Router :name :profile :target None
                   <> $ if logged-in? |Me |Guest
                   space-x 8
@@ -396,10 +371,6 @@
                 button
                   {} (:class-name css/button)
                     :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn schema/Op $ -> Unit
-                        -> Unit
-                        :features :js-ffi
                       js/location.replace $ str js/location.origin |?time= $ js/Date.now
                       , &unit
                   <> |Refresh
@@ -408,10 +379,6 @@
                   {} (:class-name css/button)
                     :style $ {} (:color :red) (:border-color :red)
                     :on-click $ fn (e dispatch!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn schema/Op $ -> Unit
-                        -> Unit
-                        :features :js-ffi
                       dispatch! $ app.schema/Op :user/log-out
                       js/localStorage.removeItem $ .unwrap-or (get config/site :storage-key) |calcium-workflow
                       , &unit
@@ -484,9 +451,7 @@
           :schema $ quote $ Fn schema/PartitionKey (-> Unit) (:features :state)
         'receive-reply! $ %{} 'CodeEntry
           :code $ quote $ defn receive-reply! (request-id reply)
-            swap! *resources $ fn (resources)
-              fn-type $ Fn resource/Resources $ -> resource/Resources
-              resource/receive-reply resources request-id reply
+            swap! *resources $ fn (resources) (resource/receive-reply resources request-id reply)
             , &unit
           :schema $ quote $ Fn String schema/QueryReply (-> Unit) (:features :state)
         'refresh-stale-details! $ %{} 'CodeEntry
@@ -501,7 +466,6 @@
                       (:board board)
                         each (resource/stale-details @*resources board)
                           fn (card-id)
-                            fn-type $ Fn String $ -> Unit
                             send-query! $ resource/begin-detail-query @*resources (:id board) card-id
                       _ &unit
                   (:none) &unit
@@ -540,18 +504,13 @@
               (:some board)
                 let
                     columns $ board-columns board
-                    column-ids $ map columns $ fn (column)
-                      fn-type $ Fn app.feature.kanban.schema/Column $ -> String
-                      :id column
+                    column-ids $ map columns $ fn (column) (:id column)
                   div
                     {} $ :style $ {} (:padding 16)
                     div
                       {} $ :class-name css/row-middle
                       span $ {} (:class-name css/link) (:inner-text "|← Boards")
                         :on-click $ fn (e d!)
-                          fn-type $ Fn respo.schema/RespoEvent
-                            Fn schema/Op $ -> Unit
-                            -> Unit
                           d! $ route-op :home None
                       space-x 12
                       <> (:title board)
@@ -560,7 +519,6 @@
                     keyed->
                       {} $ :style $ {} (:display :flex) (:align-items :flex-start) (:gap 12) (:overflow-x :auto)
                       map-indexed columns $ fn (index column)
-                        fn-type $ Fn Number app.feature.kanban.schema/Column $ -> respo.schema/ChildPair
                         keyed-element (:id column)
                           div
                             {} $ :style $ {} (:width 240) (:flex-shrink 0) (:padding 8) (:border-radius 8)
@@ -573,7 +531,6 @@
                               map
                                 column-cards board $ :id column
                                 fn (card)
-                                  fn-type $ Fn app.feature.kanban.schema/Card $ -> respo.schema/ChildPair
                                   keyed-component (:id card)
                                     comp-card board card
                                       nth column-ids $ - index 1
@@ -587,7 +544,6 @@
                       ->
                         map-entries $ :details resources
                         map $ fn (pair)
-                          fn-type $ Fn (MapEntry String app.feature.kanban.resource/DetailResource) (-> respo.schema/ChildPair)
                           let
                               raw-card-id $ :key pair
                               raw-resource $ :value pair
@@ -606,15 +562,12 @@
             let
                 board-id $ :id board
                 card-id $ :id card
-                tool $ fn (label op)
-                  fn-type $ Fn String schema/Op $ -> respo.schema/Element
-                  span $ {} (:inner-text label) (:class-name css/link)
-                    :style $ {} (:margin-left 6) (:font-size 12)
-                    :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn schema/Op $ -> Unit
-                        -> Unit
-                      d! op
+                tool $ the
+                  Fn String schema/Op $ -> respo.schema/Element
+                  fn (label op)
+                    span $ {} (:inner-text label) (:class-name css/link)
+                      :style $ {} (:margin-left 6) (:font-size 12)
+                      :on-click $ fn (e d!) (d! op)
               div
                 {} $ :style $ {} (:background-color :white) (:border-radius 6) (:margin-bottom 6)
                   :padding $ if compact? "|4px 8px" "|8px 10px"
@@ -623,9 +576,6 @@
                   {}
                     :style $ {} $ :cursor :pointer
                     :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn schema/Op $ -> Unit
-                        -> Unit
                       d! $ schema/Op :client/open-card board-id card-id
                   <> $ :title card
                 div
@@ -684,9 +634,6 @@
                   <> title $ {} $ :font-weight :bold
                   span $ {} (:class-name css/link) (:inner-text |Close)
                     :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn schema/Op $ -> Unit
-                        -> Unit
                       d! $ schema/Op :client/close-card card-id
                 div
                   {} $ :style $ {} (:font-size 12)
@@ -705,16 +652,10 @@
                 textarea $ {} (:class-name css/textarea) (:value text) (:placeholder "|Description lives in cold storage")
                   :style $ {} (:width |100%) (:min-height 120)
                   :on-input $ fn (e d!)
-                    fn-type $ Fn respo.schema/RespoEvent
-                      Fn schema/Op $ -> Unit
-                      -> Unit
                     d! $ schema/Op :states cursor $ identity (event-value e)
                 space-y 8
                 button $ {} (:class-name css/button) (:inner-text |Save)
                   :on-click $ fn (e d!)
-                    fn-type $ Fn respo.schema/RespoEvent
-                      Fn schema/Op $ -> Unit
-                      -> Unit
                     d! $ kanban-op $ app.feature.kanban.schema/KanbanOp :card/edit-detail (:id board) card-id text
                     d! $ schema/Op :states cursor |
           :schema $ quote $ Fn respo.schema/States app.feature.kanban.schema/Board String app.feature.kanban.resource/DetailResource (-> respo.schema/Component) (:features :io :state) (:open :decode)
@@ -735,16 +676,10 @@
                 input $ {} (:class-name css/input) (:placeholder placeholder) (:value draft)
                   :style $ {} (:min-width 80) (:flex 1)
                   :on-input $ fn (e d!)
-                    fn-type $ Fn respo.schema/RespoEvent
-                      Fn schema/Op $ -> Unit
-                      -> Unit
                     d! $ schema/Op :states cursor $ identity (event-value e)
                 space-x 6
                 button $ {} (:class-name css/button) (:inner-text |Add)
                   :on-click $ fn (e d!)
-                    fn-type $ Fn respo.schema/RespoEvent
-                      Fn schema/Op $ -> Unit
-                      -> Unit
                     when
                       not $ blank? draft
                       d! $ on-submit draft
@@ -778,16 +713,12 @@
                       (> unseen 0) (str "|Load " unseen "| new")
                       true |Refresh
                     :on-click $ fn (e d!)
-                      fn-type $ Fn respo.schema/RespoEvent
-                        Fn schema/Op $ -> Unit
-                        -> Unit
                       d! $ schema/Op :client/load-history false
                 space-y 12
                 keyed->
                   {} $ :class-name css/column
                   map (:items history)
                     fn (event)
-                      fn-type $ Fn app.feature.kanban.schema/HistoryEvent $ -> respo.schema/ChildPair
                       keyed-element (:id event)
                         div
                           {} $ :style $ {} (:padding "|6px 0")
@@ -804,9 +735,6 @@
                       {} $ :style $ {} (:margin-top 12)
                       button $ {} (:class-name css/button) (:inner-text "|Load older")
                         :on-click $ fn (e d!)
-                          fn-type $ Fn respo.schema/RespoEvent
-                            Fn schema/Op $ -> Unit
-                            -> Unit
                           d! $ schema/Op :client/load-history true
                   (:none)
                     span $ {}
@@ -827,7 +755,6 @@
                       ->
                         map-entries $ :boards lobby
                         map $ fn (pair)
-                          fn-type $ Fn (MapEntry String app.feature.kanban.schema/BoardBrief) (-> respo.schema/ChildPair)
                           let
                               raw-id $ :key pair
                               raw-brief $ :value pair
@@ -839,9 +766,6 @@
                                     :style $ {} (:padding "|8px 12px") (:margin-bottom 6) (:cursor :pointer) (:border-radius 6)
                                       :border $ str "|1px solid " $ hsl 0 0 88
                                     :on-click $ fn (e d!)
-                                      fn-type $ Fn respo.schema/RespoEvent
-                                        Fn schema/Op $ -> Unit
-                                        -> Unit
                                       d! $ route-op :board $ Some (:id brief)
                                   <> $ :title brief
                                   space-x 8
@@ -859,9 +783,7 @@
                         :color $ hsl 0 0 50
                       <> $ str "|Online: " $ join-string
                         map-list-kv (:online lobby)
-                          fn (_id name)
-                            fn-type $ Fn String String $ -> String
-                            , name
+                          fn (_id name) name
                         , "|, "
                 (:none) (<> "|Loading lobby...")
           :schema $ quote $ Fn respo.schema/States (Option schema/PartitionView) (-> respo.schema/Component) (:features :io :state)
@@ -883,26 +805,18 @@
                       button $ {} (:class-name css/button)
                         :inner-text $ if (:compact? settings) "|Compact cards: on" "|Compact cards: off"
                         :on-click $ fn (e d!)
-                          fn-type $ Fn respo.schema/RespoEvent
-                            Fn schema/Op $ -> Unit
-                            -> Unit
                           d! $ kanban-op $ app.feature.kanban.schema/KanbanOp :settings/toggle-compact
                       space-x 12
                       keyed-> ({})
                         map ([] |#2a8bd6 |#d6542a |#2ab36b |#8a4bd6)
                           fn (color)
-                            fn-type $ Fn String $ -> respo.schema/ChildPair
                             let
                                 selected? $ = color current-accent
                                 accent-op $ kanban-op $ app.feature.kanban.schema/KanbanOp :settings/set-accent color
                               keyed-element color $ span $ {}
                                 :style $ {} (:display :inline-block) (:width 20) (:height 20) (:margin-right 6) (:border-radius 10) (:cursor :pointer) (:background-color color)
                                   :outline $ if selected? "|2px solid #333" |none
-                                :on-click $ fn (e d!)
-                                  fn-type $ Fn respo.schema/RespoEvent
-                                    Fn schema/Op $ -> Unit
-                                    -> Unit
-                                  d! accent-op
+                                :on-click $ fn (e d!) (d! accent-op)
               (:none)
                 span $ {}
           :schema $ quote $ Fn (Option schema/PartitionView) (-> respo.schema/Component) (:features :io :state)
@@ -1083,9 +997,10 @@
                         (:none) base
                         (:some current)
                           let
-                              update! $ fn (next)
-                                fn-type $ Fn DetailResource $ -> Resources
-                                struct-with base $ :details $ assoc (:details base) card-id next
+                              update! $ the
+                                Fn DetailResource $ -> Resources
+                                fn (next)
+                                  struct-with base $ :details $ assoc (:details base) card-id next
                             match reply
                               (:card-detail detail)
                                 if
@@ -1105,7 +1020,6 @@
           :tests $ [] $ %{} 'TestEntry (:name |stale-and-versioned-replies)
             :code $ quote $ let
                 detail $ fn (rev text)
-                  fn-type $ Fn Number String $ -> CardDetail
                   CardDetail :card-id |c1 :board-id |b1 :rev rev :description text :updated-at 0
                 r1 $ begin-detail-query empty-resources |b1 |c1
                 r2 $ begin-detail-query (:resources r1) |b1 |c1
@@ -1120,16 +1034,17 @@
                   close-detail (:resources r3) |c1
                   :request-id r3
                   QueryReply :card-detail $ detail 3 |x
-                description $ fn (resources)
-                  fn-type $ Fn Resources $ -> (Option String)
-                  match
-                    get (:details resources) |c1
-                    (:some resource)
-                      match (:detail resource)
-                        (:some d)
-                          Some $ :description d
-                        (:none) None
-                    (:none) None
+                description $ the
+                  Fn Resources $ -> $ Option String
+                  fn (resources)
+                    match
+                      get (:details resources) |c1
+                      (:some resource)
+                        match (:detail resource)
+                          (:some d)
+                            Some $ :description d
+                          (:none) None
+                      (:none) None
                 h1 $ begin-history-query empty-resources false
                 page $ app.feature.kanban.schema/HistoryPage :items ([]) :next-cursor (Some 3) :history-rev 5
                 h-done $ receive-reply (:resources h1) (:request-id h1) (QueryReply :history page)
@@ -1151,7 +1066,6 @@
             ->
               map-entries $ :details resources
               filter $ fn (pair)
-                fn-type $ Fn (MapEntry String DetailResource) (-> Bool)
                 let
                     raw-card-id $ :key pair
                     raw-resource $ :value pair
@@ -1171,16 +1085,13 @@
                               (:some detail)
                                 > hot-rev $ :rev detail
                               (:none) false
-              map $ fn (pair)
-                fn-type $ Fn (MapEntry String DetailResource) (-> String)
-                :key pair
+              map $ fn (pair) (:key pair)
           :schema $ quote $ Fn Resources app.feature.kanban.schema/Board
             -> $ List String
         'without-target $ %{} 'CodeEntry
           :doc "|Forget older requests for the same target so their late replies are ignored."
           :code $ quote $ defn without-target (pending matches?)
             .filter-map-kv pending $ fn (id target)
-              fn-type $ Fn String QueryTarget $ -> (MapEntryDecision String QueryTarget)
               if (matches? target) (MapEntryDecision :drop) (MapEntryDecision :keep id target)
           :schema $ quote $ Fn (Map String QueryTarget)
             Fn QueryTarget $ -> Bool
@@ -1323,7 +1234,6 @@
             match op
               (:kanban kanban-op)
                 swap! *cold-store $ fn (cold)
-                  fn-type $ Fn app.feature.kanban.schema/ColdStore $ -> app.feature.kanban.schema/ColdStore
                   apply-cold-effects cold (kanban-effects db-before db-after kanban-op sid op-id op-time) cold-history-limit
               _ &unit
             , &unit
@@ -1412,11 +1322,12 @@
               match op
                 (:kanban kanban-op)
                   let
-                      board-key $ fn (board-id)
-                        fn-type $ Fn String $ -> (Set PartitionKey)
-                        include
-                          include user-keys $ PartitionKey :lobby
-                          PartitionKey :board board-id
+                      board-key $ the
+                        Fn String $ -> $ Set PartitionKey
+                        fn (board-id)
+                          include
+                            include user-keys $ PartitionKey :lobby
+                            PartitionKey :board board-id
                     match kanban-op
                       (:board/create _title)
                         include user-keys $ PartitionKey :lobby
@@ -1443,14 +1354,11 @@
             LobbyView :boards
               .filter-map-kv (:boards db)
                 fn (id board)
-                  fn-type $ Fn String app.feature.kanban.schema/Board $ -> (MapEntryDecision String BoardBrief)
                   MapEntryDecision :keep id $ BoardBrief :id id :title (:title board) :card-count $ .len (:cards board)
               , :online $ .foldl
                 map-entries $ :sessions db
                 {}
                 fn (acc pair)
-                  fn-type $ Fn (Map String String) (MapEntry Number app.schema/Session)
-                    -> $ Map String String
                   let
                       _sid $ :key pair
                       raw-session $ :value pair
@@ -1518,15 +1426,17 @@
                 db0 $ struct-with app.feature.kanban.updater/fixture-db $ :users
                   {} $ |u1 $ app.schema/User :id |u1 :name |Ann :nickname None :avatar None :password |hash
                 db $ app.feature.kanban.updater/apply-kanban db0 (app.feature.kanban.schema/KanbanOp :board/create |Plan) 1 |b1 1
-                session $ fn (sid)
-                  fn-type $ Fn Number $ -> app.schema/Session
-                  assert-type
-                    .unwrap $ get (:sessions db) sid
-                    , app.schema/Session
-                on-board $ fn (target)
-                  fn-type $ Fn String $ -> app.schema/Session
-                  struct-with (session 1)
-                    :router $ app.schema/Router :name :board :target $ Some target
+                session $ the
+                  Fn Number $ -> app.schema/Session
+                  fn (sid)
+                    assert-type
+                      .unwrap $ get (:sessions db) sid
+                      , app.schema/Session
+                on-board $ the
+                  Fn String $ -> app.schema/Session
+                  fn (target)
+                    struct-with (session 1)
+                      :router $ app.schema/Router :name :board :target $ Some target
               assert= (#{})
                 session-partitions db $ session 2
               assert=
@@ -1595,10 +1505,6 @@
             let
                 history $ .foldl (:history effects) (:history cold)
                   fn (acc event)
-                    fn-type $ Fn
-                      Map String $ List HistoryEvent
-                      , HistoryEvent $ ->
-                        Map String $ List HistoryEvent
                     let
                         user-id $ :user-id event
                         events $ match (get acc user-id)
@@ -1610,7 +1516,6 @@
                         , events
                 details $ .foldl (:details effects) (:details cold)
                   fn (acc detail)
-                    fn-type $ Fn (Map String CardDetail) CardDetail $ -> (Map String CardDetail)
                     assoc acc (:card-id detail) detail
               struct-with cold (:history history) (:details details)
           :schema $ quote $ Fn app.feature.kanban.schema/ColdStore ColdEffects Number (-> app.feature.kanban.schema/ColdStore)
@@ -1630,9 +1535,7 @@
                     if (blank? title) db $ update-board db board-id $ fn (board)
                       struct-with board $ :columns $ assoc (:columns board) op-id
                         Column :id op-id :title (trim title) :rank $ next-rank $ map (board-columns board)
-                          fn (column)
-                            fn-type $ Fn Column $ -> Number
-                            :rank column
+                          fn (column) (:rank column)
                   (:card/add board-id column-id title)
                     if (blank? title) db $ update-board db board-id $ fn (board)
                       add-card board column-id (trim title) user-id op-id op-time
@@ -1673,14 +1576,15 @@
                 db5 $ apply-kanban db4 (KanbanOp :card/move |b1 |c1 |b1-done) 1 |o5 5
                 blank $ apply-kanban db5 (KanbanOp :card/add |b1 |b1-todo "|  ") 1 |o6 6
                 bad-column $ apply-kanban db5 (KanbanOp :card/move |b1 |c2 |missing) 1 |o7 7
-                card-in $ fn (db card-id)
-                  fn-type $ Fn app.schema/Db String $ -> Card
-                  match (board-of db |b1)
-                    (:some board)
-                      assert-type
-                        .unwrap $ get (:cards board) card-id
-                        , Card
-                    (:none) (raise |Missing-board)
+                card-in $ the
+                  Fn app.schema/Db String $ -> Card
+                  fn (db card-id)
+                    match (board-of db |b1)
+                      (:some board)
+                        assert-type
+                          .unwrap $ get (:cards board) card-id
+                          , Card
+                      (:none) (raise |Missing-board)
               assert= db0 anon
               assert= |Plan $ :title $ .unwrap (board-of db1 |b1)
               assert= 3 $ .len $ :columns
@@ -1698,21 +1602,15 @@
         'board-cards $ %{} 'CodeEntry
           :code $ quote $ defn board-cards (board)
             map-list-kv (:cards board)
-              fn (_id value)
-                fn-type $ Fn String Card $ -> Card
-                , value
+              fn (_id value) value
           :schema $ quote $ Fn Board
             -> $ List Card
         'board-columns $ %{} 'CodeEntry (:doc "|Columns ordered by rank.")
           :code $ quote $ defn board-columns (board)
             .sort-by
               map-list-kv (:columns board)
-                fn (_id value)
-                  fn-type $ Fn String Column $ -> Column
-                  , value
-              fn (column)
-                fn-type $ Fn Column $ -> Number
-                :rank column
+                fn (_id value) value
+              fn (column) (:rank column)
           :schema $ quote $ Fn Board
             -> $ List Column
         'board-of $ %{} 'CodeEntry
@@ -1765,20 +1663,15 @@
         'column-card-ranks $ %{} 'CodeEntry
           :code $ quote $ defn column-card-ranks (board column-id)
             map (column-cards board column-id)
-              fn (card)
-                fn-type $ Fn Card $ -> Number
-                :rank card
+              fn (card) (:rank card)
           :schema $ quote $ Fn Board String
             -> $ List Number
         'column-cards $ %{} 'CodeEntry (:doc "|Cards of one column ordered by rank.")
           :code $ quote $ defn column-cards (board column-id)
             -> (board-cards board)
               filter $ fn (card)
-                fn-type $ Fn Card $ -> Bool
                 = column-id $ :column-id card
-              .sort-by $ fn (card)
-                fn-type $ Fn Card $ -> Number
-                :rank card
+              .sort-by $ fn (card) (:rank card)
           :schema $ quote $ Fn Board String
             -> $ List Card
         'column-title $ %{} 'CodeEntry
@@ -1795,11 +1688,12 @@
         'create-board $ %{} 'CodeEntry
           :code $ quote $ defn create-board (db title op-id op-time)
             let
-                column $ fn (suffix label rank)
-                  fn-type $ Fn String String Number $ -> Column
-                  let
-                      id $ str op-id |- suffix
-                    Column :id id :title label :rank rank
+                column $ the
+                  Fn String String Number $ -> Column
+                  fn (suffix label rank)
+                    let
+                        id $ str op-id |- suffix
+                      Column :id id :title label :rank rank
                 columns $ {}
                     str op-id |-todo
                     column |todo |Todo 1
@@ -1842,7 +1736,6 @@
           :tests $ [] $ %{} 'TestEntry (:name |stable-cursor-paging-and-bound)
             :code $ quote $ let
                 event $ fn (id)
-                  fn-type $ Fn String $ -> HistoryEvent
                   HistoryEvent :id id :time 0 :user-id |u1 :kind :card/add :board-id |b1 :summary id
                 effects $ ColdEffects :history
                   map ([] |e1 |e2 |e3 |e4) event
@@ -1850,12 +1743,11 @@
                 cold $ apply-cold-effects app.feature.kanban.schema/empty-cold-store effects 3
                 first-page $ history-page cold |u1 None 2
                 second-page $ history-page cold |u1 (:next-cursor first-page) 2
-                ids $ fn (page)
-                  fn-type $ Fn app.feature.kanban.schema/HistoryPage $ -> (List String)
-                  map (:items page)
-                    fn (item)
-                      fn-type $ Fn HistoryEvent $ -> String
-                      :id item
+                ids $ the
+                  Fn app.feature.kanban.schema/HistoryPage $ -> $ List String
+                  fn (page)
+                    map (:items page)
+                      fn (item) (:id item)
               assert= 3 $ :history-rev first-page
               assert= ([] |e4 |e3) (ids first-page)
               assert= (Some 1) (:next-cursor first-page)
@@ -1869,34 +1761,34 @@
           :code $ quote $ defn kanban-effects (db-before db-after op sid op-id op-time)
             let
                 none $ ColdEffects :history ([]) :details $ []
-                event $ fn (user-id kind board-id summary)
-                  fn-type $ Fn String Tag String String $ -> HistoryEvent
-                  HistoryEvent :id op-id :time op-time :user-id user-id :kind kind :board-id board-id :summary summary
+                event $ the
+                  Fn String Tag String String $ -> HistoryEvent
+                  fn (user-id kind board-id summary)
+                    HistoryEvent :id op-id :time op-time :user-id user-id :kind kind :board-id board-id :summary summary
                 board-change $ fn (board-id)
-                  fn-type $ Fn String $ ->
-                    Option $ List Board
                   let
                       before $ board-of db-before board-id
                       after $ board-of db-after board-id
                     if (= before after) None $ Some $ []
-                only $ fn (user-id kind board-id summary)
-                  fn-type $ Fn String Tag String String $ -> ColdEffects
-                  match (board-change board-id)
-                    (:none) none
-                    (:some _)
-                      ColdEffects :history
-                        [] $ event user-id kind board-id summary
-                        , :details $ []
+                only $ the
+                  Fn String Tag String String $ -> ColdEffects
+                  fn (user-id kind board-id summary)
+                    match (board-change board-id)
+                      (:none) none
+                      (:some _)
+                        ColdEffects :history
+                          [] $ event user-id kind board-id summary
+                          , :details $ []
               match (session-user-id db-before sid)
                 (:none) none
                 (:some user-id)
                   let
-                      before-of $ fn (board-id)
-                        fn-type $ Fn String $ -> (Option Board)
-                        board-of db-before board-id
-                      after-of $ fn (board-id)
-                        fn-type $ Fn String $ -> (Option Board)
-                        board-of db-after board-id
+                      before-of $ the
+                        Fn String $ -> $ Option Board
+                        fn (board-id) (board-of db-before board-id)
+                      after-of $ the
+                        Fn String $ -> $ Option Board
+                        fn (board-id) (board-of db-after board-id)
                     match op
                       (:board/create title)
                         only user-id :board/create op-id $ str "|created board " title
@@ -1992,7 +1884,6 @@
           :doc "|Rank after the current maximum; appending never rewrites sibling ranks."
           :code $ quote $ defn next-rank (ranks)
             inc $ .foldl ranks 0 $ fn (acc rank)
-              fn-type $ Fn Number Number $ -> Number
               if (> rank acc) rank acc
           :schema $ quote $ Fn (List Number) (-> Number)
         'session-user-id $ %{} 'CodeEntry
@@ -2016,7 +1907,6 @@
                     siblings $ column-cards board $ :column-id card
                   match
                     find-index siblings $ fn (item)
-                      fn-type $ Fn Card $ -> Bool
                       = card-id $ :id item
                     (:none) board
                     (:some index)
@@ -2144,10 +2034,8 @@
                 saved-payloads @app.sync.server/*partition-payloads
                 sids $ [] 1 2 3 4 5
                 user $ fn (sid)
-                  fn-type $ Fn Number $ -> schema/User
                   schema/User :id (str |u sid) :name (str |user sid) :nickname None :avatar None :password |hash
                 session $ fn (sid)
-                  fn-type $ Fn Number $ -> schema/Session
                   schema/Session :id sid :user-id
                     Some $ str |u sid
                     , :nickname None :router
@@ -2157,13 +2045,11 @@
                   .foldl sids
                     assert-type ({}) (Map Number schema/Session)
                     fn (acc sid)
-                      fn-type $ Fn (Map Number schema/Session) Number $ -> (Map Number schema/Session)
                       assoc acc sid $ session sid
                   , :users
                     .foldl sids
                       assert-type ({}) (Map String schema/User)
                       fn (acc sid)
-                        fn-type $ Fn (Map String schema/User) Number $ -> (Map String schema/User)
                         assoc acc (str |u sid) (user sid)
                     , :boards ({}) :settings $ {}
                 db1 $ app.feature.kanban.updater/apply-kanban base (app.feature.kanban.schema/KanbanOp :board/create |Plan) 1 |b1 1
@@ -2171,45 +2057,38 @@
                 db2 $ app.feature.kanban.updater/apply-kanban db1 (app.feature.kanban.schema/KanbanOp :card/add |b1 |b1-todo |Ship) 1 |c1 2
                 *sent $ ref $ assert-type ([])
                   List $ cumulo-reel.partition/PartitionAction schema/PartitionKey recollect.edn-diff/TwigVal
-                record! $ fn (sid action)
-                  fn-type $ Fn Number (cumulo-reel.partition/PartitionAction schema/PartitionKey recollect.edn-diff/TwigVal) (-> Unit) (:features :io :state)
-                  swap! *sent conj action
-                  match action
-                    (:drop _key) &unit
-                    (:snapshot state)
-                      do
-                        app.sync.server/handle-partition-send! sid state $ wss.core/WssSendOutcome :accepted
-                        app.sync.server/ack-partition-progress-for! sid state
-                    (:deltas state deltas)
-                      do (app.sync.server/partition-patch-payload state deltas)
-                        app.sync.server/handle-partition-send! sid state $ wss.core/WssSendOutcome :accepted
-                        app.sync.server/ack-partition-progress-for! sid state
-                sends-of $ fn (tag)
-                  fn-type $ Fn Tag $ -> Number
-                  .len $ filter @*sent $ fn (action)
-                    fn-type $ Fn (cumulo-reel.partition/PartitionAction schema/PartitionKey recollect.edn-diff/TwigVal) (-> Bool)
-                    = tag $ match action
-                      (:snapshot _state) :snapshot
-                      (:deltas _state _deltas) :deltas
-                      (:drop _key) :drop
-                board-deltas $ fn ()
-                  fn-type $ Fn $ ->
+                record! $ the
+                  Fn Number (cumulo-reel.partition/PartitionAction schema/PartitionKey recollect.edn-diff/TwigVal) (-> Unit) (:features :io :state)
+                  fn (sid action) (swap! *sent conj action)
+                    match action
+                      (:drop _key) &unit
+                      (:snapshot state)
+                        do
+                          app.sync.server/handle-partition-send! sid state $ wss.core/WssSendOutcome :accepted
+                          app.sync.server/ack-partition-progress-for! sid state
+                      (:deltas state deltas)
+                        do (app.sync.server/partition-patch-payload state deltas)
+                          app.sync.server/handle-partition-send! sid state $ wss.core/WssSendOutcome :accepted
+                          app.sync.server/ack-partition-progress-for! sid state
+                sends-of $ the
+                  Fn Tag $ -> Number
+                  fn (tag)
+                    .len $ filter @*sent $ fn (action)
+                      = tag $ match action
+                        (:snapshot _state) :snapshot
+                        (:deltas _state _deltas) :deltas
+                        (:drop _key) :drop
+                board-deltas $ fn () $ .foldl @*sent
+                  assert-type ([])
                     List $ List cumulo-reel.partition/PartitionDelta
-                  .foldl @*sent
-                    assert-type ([])
-                      List $ List cumulo-reel.partition/PartitionDelta
-                    fn (acc action)
-                      fn-type $ Fn
-                        List $ List cumulo-reel.partition/PartitionDelta
-                        cumulo-reel.partition/PartitionAction schema/PartitionKey recollect.edn-diff/TwigVal
-                        -> $ List $ List cumulo-reel.partition/PartitionDelta
-                      match action
-                        (:deltas state deltas)
-                          if
-                            = (:key state) (schema/PartitionKey :board |b1)
-                            conj acc deltas
-                            , acc
-                        _ acc
+                  fn (acc action)
+                    match action
+                      (:deltas state deltas)
+                        if
+                          = (:key state) (schema/PartitionKey :board |b1)
+                          conj acc deltas
+                          , acc
+                      _ acc
               reset! app.sync.server/*partitions $ assert-type ({})
                 Map schema/PartitionKey $ cumulo-reel.partition/PartitionState schema/PartitionKey recollect.edn-diff/TwigVal
               reset! app.sync.server/*partition-progress $ assert-type ({})
@@ -2221,7 +2100,6 @@
               reset! app.sync.server/*client-states $ .foldl sids
                 assert-type ({}) (Map Number app.sync.server/ClientSyncState)
                 fn (acc sid)
-                  fn-type $ Fn (Map Number app.sync.server/ClientSyncState) Number $ -> (Map Number app.sync.server/ClientSyncState)
                   assoc acc sid $ struct-with app.sync.server/default-client-sync-state $ :status :active
               app.sync.server/sync-partitions-with! db1 record!
               let
@@ -3000,14 +2878,6 @@
                                 Result :ok $ assert-type ({})
                                   Map Number $ Option String
                                 fn (acc entry)
-                                  fn-type $ Fn
-                                    Result
-                                      Map Number $ Option String
-                                      , String
-                                    , edn-diff/TwigEntry $ ->
-                                      Result
-                                        Map Number $ Option String
-                                        , String
                                   match acc
                                     (:err e) (Result :err e)
                                     (:ok m)
@@ -3601,7 +3471,6 @@
                     edn-diff/twig-entry-tag |boards $ edn-diff/TwigVal :map $ map
                       map-entries $ :boards lv
                       fn (entry)
-                        fn-type $ Fn (MapEntry String app.feature.kanban.schema/BoardBrief) (-> edn-diff/TwigEntry)
                         let
                             b $ :value entry
                           edn-diff/TwigEntry :key
@@ -3621,7 +3490,6 @@
                     edn-diff/twig-entry-tag |columns $ edn-diff/TwigVal :map $ map
                       map-entries $ :columns b
                       fn (entry)
-                        fn-type $ Fn (MapEntry String app.feature.kanban.schema/Column) (-> edn-diff/TwigEntry)
                         let
                             c $ :value entry
                           edn-diff/TwigEntry :key
@@ -3633,7 +3501,6 @@
                     edn-diff/twig-entry-tag |cards $ edn-diff/TwigVal :map $ map
                       map-entries $ :cards b
                       fn (entry)
-                        fn-type $ Fn (MapEntry String app.feature.kanban.schema/Card) (-> edn-diff/TwigEntry)
                         let
                             c $ :value entry
                           edn-diff/TwigEntry :key
@@ -3669,9 +3536,6 @@
                 (:some m)
                   edn-diff/TwigVal :map $ map (map-entries m)
                     fn (entry)
-                      fn-type $ Fn
-                        MapEntry Number $ Option String
-                        -> edn-diff/TwigEntry
                       edn-diff/TwigEntry :key
                         edn-diff/TwigKey :number $ :key entry
                         , :val $ encode-opt-string-twig $ :value entry
@@ -3696,7 +3560,6 @@
                   edn-diff/twig-entry-tag |messages $ edn-diff/TwigVal :map $ map
                     map-entries $ :messages sess
                     fn (entry)
-                      fn-type $ Fn (MapEntry String MessageView) (-> edn-diff/TwigEntry)
                       let
                           msg $ :value entry
                         edn-diff/TwigEntry :key
@@ -3740,7 +3603,6 @@
               filter-map-kv
                 decode-map-as value $ Map Dynamic Dynamic
                 fn (key item)
-                  fn-type $ Fn Dynamic Dynamic $ -> (MapEntryDecision Dynamic Dynamic)
                   MapEntryDecision :keep key $ store-struct-input item
               , value
           :schema $ quote $ Fn Dynamic (-> Dynamic) (:open :decode)
@@ -3933,16 +3795,8 @@
               reset! *store $ ClientState :loading
               let
                   mapper hooks/class-mapper
-                  on-open $ fn (event)
-                    fn-type $ Fn browser/EventHost (-> Unit) (:features :io :js-ffi :state)
-                    reset! *connected? true
-                    request-snapshot!
-                    send-activity!
-                    simulate-login!
-                    , &unit
-                  on-close $ fn (event)
-                    fn-type $ Fn browser/EventHost (-> Unit) (:features :io :js-ffi :state)
-                    reset! *connected? false
+                  on-open $ fn (event) (reset! *connected? true) (request-snapshot!) (send-activity!) (simulate-login!) &unit
+                  on-close $ fn (event) (reset! *connected? false)
                     reset! *store $ ClientState :offline
                     console-error! "|Lost connection!"
                     , &unit
@@ -4124,8 +3978,6 @@
             %{} 'TestEntry (:name |accepts-valid-revisioned-patch)
               :code $ quote $ let
                   decode-result $ fn (twig)
-                    fn-type $ Fn edn-diff/TwigVal $ ->
-                      Result (Map Tag Number) String
                     try-parse-cirru-edn-as
                       edn:format $ edn-diff/twig-val->edn twig
                       Map Tag Number
@@ -4139,8 +3991,6 @@
             %{} 'TestEntry (:name |rejects-revision-mismatch)
               :code $ quote $ let
                   decode-result $ fn (twig)
-                    fn-type $ Fn edn-diff/TwigVal $ ->
-                      Result (Map Tag Number) String
                     try-parse-cirru-edn-as
                       format-cirru-edn $ edn-diff/twig-val->edn twig
                       Map Tag Number
@@ -4154,8 +4004,6 @@
             %{} 'TestEntry (:name |rejects-invalid-patch-atomically)
               :code $ quote $ let
                   decode-result $ fn (twig)
-                    fn-type $ Fn edn-diff/TwigVal $ ->
-                      Result (Map Tag Number) String
                     try-parse-cirru-edn-as
                       format-cirru-edn $ edn-diff/twig-val->edn twig
                       Map Tag Number
@@ -4236,7 +4084,6 @@
             %{} 'TestEntry (:name |checks-generic-scalar-result)
               :code $ quote $ let
                   decode-number $ fn (twig)
-                    fn-type $ Fn edn-diff/TwigVal $ -> (Result Number String)
                     try-parse-cirru-edn-as
                       edn:format $ edn-diff/twig-val->edn twig
                       , 'Number
@@ -4412,9 +4259,7 @@
                   match (:sent-store state)
                     (:some sent-store) (swap! *client-caches assoc sid sent-store)
                     (:none) &unit
-                  swap! *client-states update sid $ fn (current)
-                    fn-type $ Fn ClientSyncState $ -> ClientSyncState
-                    next-sync-ack-state current revision
+                  swap! *client-states update sid $ fn (current) (next-sync-ack-state current revision)
                   when
                     > (:dirty-rev state) revision
                     swap! *dirty-clients include sid
@@ -4428,27 +4273,18 @@
                 live $ .foldl (map-entries @*partition-progress)
                   assert-type (#{}) (Set schema/PartitionKey)
                   fn (acc pair)
-                    fn-type $ Fn (Set schema/PartitionKey)
-                      MapEntry Number $ Map schema/PartitionKey PartitionProgress
-                      -> $ Set schema/PartitionKey
                     let
                         _sid $ :key pair
                         raw-progress $ :value pair
                       union acc $ keys $ assert-type raw-progress (Map schema/PartitionKey PartitionProgress)
               swap! *partitions $ fn (partitions)
-                fn-type $ Fn
-                  Map schema/PartitionKey $ PartitionState schema/PartitionKey edn-diff/TwigVal
-                  -> $ Map schema/PartitionKey $ PartitionState schema/PartitionKey edn-diff/TwigVal
                 .filter-map-kv partitions $ fn (key state)
-                  fn-type $ Fn schema/PartitionKey (PartitionState schema/PartitionKey edn-diff/TwigVal)
-                    -> $ MapEntryDecision schema/PartitionKey $ PartitionState schema/PartitionKey edn-diff/TwigVal
                   if (includes? live key) (MapEntryDecision :keep key state) (MapEntryDecision :drop)
               , &unit
           :schema $ quote $ Fn (-> Unit) (:features :state)
         'count-partition-event! $ %{} 'CodeEntry
           :code $ quote $ defn count-partition-event! (kind)
             swap! *partition-metrics $ fn (m)
-              fn-type $ Fn PartitionMetrics $ -> PartitionMetrics
               match kind
                 :advance $ struct-with m $ :advances
                   inc $ :advances m
@@ -4637,9 +4473,7 @@
           :schema $ quote $ Fn Number String schema/Query (-> Unit) (:features :state)
         'handle-sync-send! $ %{} 'CodeEntry
           :code $ quote $ defn handle-sync-send! (sid revision new-store outcome)
-            swap! *client-states update sid $ fn (current)
-              fn-type $ Fn ClientSyncState $ -> ClientSyncState
-              next-sync-send-state current revision new-store outcome
+            swap! *client-states update sid $ fn (current) (next-sync-send-state current revision new-store outcome)
             match outcome
               (:accepted) &unit
               (:backpressured)
@@ -4656,9 +4490,7 @@
             reset! *client-caches $ {}
             each (keys @*client-states)
               fn (sid)
-                fn-type $ Fn Number $ -> Unit
                 swap! *client-states update sid $ fn (state)
-                  fn-type $ Fn ClientSyncState $ -> ClientSyncState
                   struct-with state (:needs-snapshot? true) (:in-flight? false) (:sent-rev None) (:sent-store None)
                 match (get @*client-states sid)
                   (:some state)
@@ -4698,7 +4530,6 @@
             when
               .some? $ get @*client-states sid
               swap! *client-states update sid $ fn (state)
-                fn-type $ Fn ClientSyncState $ -> ClientSyncState
                 struct-with state (:status :idle) (:acked-rev client-revision) (:in-flight? false) (:needs-snapshot? true) (:sent-rev None) (:sent-store None)
               swap! *client-caches remove-client-cache sid
               swap! *dirty-clients remove-dirty-client sid
@@ -4708,7 +4539,6 @@
           :code $ quote $ defn mark-clients-dirty! (revision)
             each (keys @*client-states)
               fn (sid)
-                fn-type $ Fn Number $ -> Unit
                 match (get @*client-states sid)
                   (:none) &unit
                   (:some state)
@@ -4720,10 +4550,7 @@
           :schema $ quote $ Fn Number (-> Unit) (:features :state)
         'mark-partitions-dirty! $ %{} 'CodeEntry
           :code $ quote $ defn mark-partitions-dirty! (partition-keys)
-            swap! *dirty-partitions $ fn (dirty)
-              fn-type $ Fn (Set schema/PartitionKey)
-                -> $ Set schema/PartitionKey
-              union dirty partition-keys
+            swap! *dirty-partitions $ fn (dirty) (union dirty partition-keys)
             , &unit
           :schema $ quote $ Fn (Set schema/PartitionKey) (-> Unit) (:features :state)
         'next-partition-epoch! $ %{} 'CodeEntry
@@ -4893,14 +4720,12 @@
           :code $ quote $ defn partition-patch-payload (state deltas)
             let
                 key $ :key state
-                encode! $ fn ()
-                  fn-type $ Fn $ -> String
-                  let
-                      payload $ format-cirru-edn $ schema/ServerMessage :part/patch key (:epoch state) deltas
-                    when
-                      = 1 $ .len deltas
-                      swap! *partition-payloads assoc key $ CachedPayload :epoch (:epoch state) :revision (:revision state) :payload payload
-                    , payload
+                encode! $ fn () $ let
+                    payload $ format-cirru-edn $ schema/ServerMessage :part/patch key (:epoch state) deltas
+                  when
+                    = 1 $ .len deltas
+                    swap! *partition-payloads assoc key $ CachedPayload :epoch (:epoch state) :revision (:revision state) :payload payload
+                  , payload
               match (get @*partition-payloads key)
                 (:some cached)
                   if
@@ -4958,13 +4783,9 @@
             let
                 states $ distinct-values @*client-states
                 pending-clients $ .len $ filter states
-                  fn (state)
-                    fn-type $ Fn ClientSyncState $ -> Bool
-                    :in-flight? state
+                  fn (state) (:in-flight? state)
                 slow-clients $ .len $ filter states
-                  fn (state)
-                    fn-type $ Fn ClientSyncState $ -> Bool
-                    :slow-client? state
+                  fn (state) (:slow-client? state)
               struct-with @*sync-metrics (:pending-clients pending-clients) (:slow-clients slow-clients)
           :schema $ quote $ Fn (-> SyncMetrics) (:features :state)
           :tests $ [] $ %{} 'TestEntry
@@ -4986,7 +4807,6 @@
           :doc "|Count one explicit client request for a full synchronization snapshot."
           :code $ quote $ defn record-resync! ()
             swap! *sync-metrics $ fn (metrics)
-              fn-type $ Fn SyncMetrics $ -> SyncMetrics
               struct-with metrics $ :resync-count $ inc (:resync-count metrics)
             , &unit
           :schema $ quote $ Fn (-> Unit) (:features :state)
@@ -5005,9 +4825,7 @@
         'record-sync-send! $ %{} 'CodeEntry
           :doc "|Record metrics for one synchronization send attempt before transport admission."
           :code $ quote $ defn record-sync-send! (message-kind revision diff-latency payload stats budget-fallback?)
-            swap! *sync-metrics $ fn (metrics)
-              fn-type $ Fn SyncMetrics $ -> SyncMetrics
-              next-sync-metrics metrics message-kind revision diff-latency payload stats budget-fallback?
+            swap! *sync-metrics $ fn (metrics) (next-sync-metrics metrics message-kind revision diff-latency payload stats budget-fallback?)
             , &unit
           :schema $ quote $ Fn Tag Number Number String DiffStats Bool (-> Unit) (:features :state)
         'reel-db $ %{} 'CodeEntry
@@ -5086,7 +4904,6 @@
                 dirty @*dirty-partitions
               reset! *dirty-partitions $ assert-type (#{}) (Set schema/PartitionKey)
               each dirty $ fn (key)
-                fn-type $ Fn schema/PartitionKey $ -> Unit
                 match (get @*partitions key)
                   (:none) &unit
                   (:some raw-state)
@@ -5108,7 +4925,6 @@
           :code $ quote $ defn release-partition-sends! (sid)
             update-progress! sid $ fn (progress)
               .filter-map-kv progress $ fn (key item)
-                fn-type $ Fn schema/PartitionKey PartitionProgress $ -> (MapEntryDecision schema/PartitionKey PartitionProgress)
                 MapEntryDecision :keep key $ release-partition-send item
           :schema $ quote $ Fn Number (-> Unit) (:features :state)
         'remove-client-cache $ %{} 'CodeEntry
@@ -5150,7 +4966,6 @@
           :schema $ quote $ Fn (-> Unit) (:features :io :state)
         'resolve-port $ %{} 'CodeEntry
           :code $ quote $ defn resolve-port ()
-            fn-type $ Fn $ -> Number
             match (get-env |port)
               (:some value)
                 match (parse-float value)
@@ -5169,7 +4984,6 @@
             wss-serve!
               {} $ :port port
               fn (data)
-                fn-type $ Fn wss.core/WssEvent $ -> Unit
                 match data
                   (:connect sid)
                     do
@@ -5286,7 +5100,6 @@
                 current-time $ now-ms
               each (keys @*client-states)
                 fn (sid)
-                  fn-type $ Fn Number $ -> Unit
                   match (get @*client-states sid)
                     (:none) &unit
                     (:some state)
@@ -5347,7 +5160,6 @@
                   revision @*sync-revision
                   clients @*dirty-clients
                 each clients $ fn (sid)
-                  fn-type $ Fn Number $ -> Unit
                   when
                     .some? $ get @*client-states sid
                     sync-client! sid reel revision
@@ -5379,7 +5191,6 @@
           :code $ quote $ defn sync-partitions-with! (db send!) (refresh-partitions! db)
             each (keys @*client-states)
               fn (sid)
-                fn-type $ Fn Number $ -> Unit
                 match (get @*client-states sid)
                   (:none) &unit
                   (:some state)
@@ -5391,14 +5202,10 @@
                         (:some raw-session)
                           let
                               desired $ hooks/session-partitions db $ assert-type raw-session schema/Session
-                            each desired $ fn (key)
-                              fn-type $ Fn schema/PartitionKey $ -> Unit
-                              ensure-partition! db key
+                            each desired $ fn (key) (ensure-partition! db key)
                             each
                               connection-actions @*partitions (progress-of sid) desired
-                              fn (action)
-                                fn-type $ Fn (cumulo-reel.partition/PartitionAction schema/PartitionKey edn-diff/TwigVal) (-> Unit)
-                                send! sid action
+                              fn (action) (send! sid action)
                 , &unit
             collect-partitions!
           :schema $ quote $ Fn schema/Db
@@ -5468,9 +5275,7 @@
                       :merged? false
                     cumulo-reel.core/ReelState schema/Db
                   updated $ reel-reducer reel hooks/updater connect-op 1 |op-1 10 true
-                  control-updater $ fn (db op sid op-id op-time)
-                    fn-type $ Fn schema/Db Op Number String Number $ -> schema/Db
-                    raise |Updater-must-not-run
+                  control-updater $ fn (db op sid op-id op-time) (raise |Updater-must-not-run)
                   reset $ reel-reducer updated control-updater (schema/Op :reel/reset) 1 |reset 20 true
                   merged $ reel-reducer updated control-updater (schema/Op :reel/merge) 1 |merge 30 true
                   refreshed $ refresh-domain-reel merged base updater-from-reel
@@ -5520,7 +5325,6 @@
                 router-view $ RouterView :name router-name :target (:target router-data) :data router-view-data :router None
                 messages-view $ .filter-map-kv (:messages session-data)
                   fn (id message)
-                    fn-type $ Fn String app.schema/Message $ -> (MapEntryDecision String MessageView)
                     MapEntryDecision :keep id $ app.schema/MessageView :id (:id message) :text $ :text message
                 session-view $ SessionView :user-id user-id-option :id
                   Some $ :id session-data
@@ -5610,8 +5414,6 @@
         'twig-members $ %{} 'CodeEntry
           :code $ quote $ defn twig-members (sessions users)
             filter-map-kv sessions $ fn (sid raw-session)
-              fn-type $ Fn Number app.schema/Session $ ->
-                MapEntryDecision Number $ Option String
               let
                   session-data $ assert-type raw-session app.schema/Session
                 MapEntryDecision :keep sid $ match (:user-id session-data)
@@ -5900,7 +5702,6 @@
           :code $ quote $ defn entities-by-id (entities)
             .foldl entities ({})
               fn (acc entity)
-                fn-type $ Fn (Map String Entity) Entity $ -> (Map String Entity)
                 assoc acc (:id entity) entity
           :schema $ quote $ Fn (List Entity)
             -> $ Map String Entity
@@ -6007,11 +5808,7 @@
             div
               {} $ :class-name |workload-root
               input $ {} (:id |workload-focus-probe) (:value |focus-probe) (:ref workload-ref!)
-                :on-input $ fn (_event _dispatch!)
-                  fn-type $ Fn respo.schema/RespoEvent
-                    Fn Unit $ -> Unit
-                    -> Unit
-                  , &unit
+                :on-input $ fn (_event _dispatch!) &unit
               list->
                 {} $ :class-name |workload-rows
                 map (:rows store)
