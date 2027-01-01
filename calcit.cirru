@@ -2599,29 +2599,30 @@
                 assert-type
                   Result :ok $ {}
                   Result (Map String Message) DatabaseDecodeError
-                fn (acc pair)
-                  fn-type $ Fn
-                    Result (Map String Message) DatabaseDecodeError
-                    MapEntry K V
-                    -> $ Result (Map String Message) DatabaseDecodeError
+                the
+                  Fn
+                    calcit.core/Result (Map String Message) DatabaseDecodeError
+                    calcit.core/MapEntry K V
+                    -> $ calcit.core/Result (Map String Message) DatabaseDecodeError
                     :generics K V
-                  match acc
-                    (:err error) (Result :err error)
-                    (:ok messages)
-                      let
-                          id $ :key pair
-                          value $ :value pair
-                        if-not (string? id)
-                          Result :err $ DatabaseDecodeError :invalid path "|Expected String message key"
-                          let
-                              decoded $ decode-message value $ str path |. id
-                            match decoded
-                              (:err error) (Result :err error)
-                              (:ok message)
-                                if
-                                  = id $ :id message
-                                  Result :ok $ assoc messages id message
-                                  Result :err $ DatabaseDecodeError :invalid (str path |. id |.id) "|Message id must match map key"
+                  fn (acc pair)
+                    match acc
+                      (:err error) (Result :err error)
+                      (:ok messages)
+                        let
+                            id $ :key pair
+                            value $ :value pair
+                          if-not (string? id)
+                            Result :err $ DatabaseDecodeError :invalid path "|Expected String message key"
+                            let
+                                decoded $ decode-message value $ str path |. id
+                              match decoded
+                                (:err error) (Result :err error)
+                                (:ok message)
+                                  if
+                                    = id $ :id message
+                                    Result :ok $ assoc messages id message
+                                    Result :err $ DatabaseDecodeError :invalid (str path |. id |.id) "|Message id must match map key"
           :schema $ quote $ Fn T String
             -> $ Result (Map String Message) DatabaseDecodeError
             :generics T
@@ -3056,29 +3057,30 @@
                 assert-type
                   Result :ok $ {}
                   Result (Map Number Session) DatabaseDecodeError
-                fn (acc pair)
-                  fn-type $ Fn
-                    Result (Map Number Session) DatabaseDecodeError
-                    MapEntry K V
-                    -> $ Result (Map Number Session) DatabaseDecodeError
+                the
+                  Fn
+                    calcit.core/Result (Map Number Session) DatabaseDecodeError
+                    calcit.core/MapEntry K V
+                    -> $ calcit.core/Result (Map Number Session) DatabaseDecodeError
                     :generics K V
-                  match acc
-                    (:err error) (Result :err error)
-                    (:ok sessions)
-                      let
-                          id $ :key pair
-                          value $ :value pair
-                        if-not (number? id)
-                          Result :err $ DatabaseDecodeError :invalid path "|Expected Number session key"
-                          let
-                              decoded $ decode-session value $ str path |. id
-                            match decoded
-                              (:err error) (Result :err error)
-                              (:ok session)
-                                if
-                                  = id $ :id session
-                                  Result :ok $ assoc sessions id session
-                                  Result :err $ DatabaseDecodeError :invalid (str path |. id |.id) "|Session id must match map key"
+                  fn (acc pair)
+                    match acc
+                      (:err error) (Result :err error)
+                      (:ok sessions)
+                        let
+                            id $ :key pair
+                            value $ :value pair
+                          if-not (number? id)
+                            Result :err $ DatabaseDecodeError :invalid path "|Expected Number session key"
+                            let
+                                decoded $ decode-session value $ str path |. id
+                              match decoded
+                                (:err error) (Result :err error)
+                                (:ok session)
+                                  if
+                                    = id $ :id session
+                                    Result :ok $ assoc sessions id session
+                                    Result :err $ DatabaseDecodeError :invalid (str path |. id |.id) "|Session id must match map key"
           :schema $ quote $ Fn T String
             -> $ Result (Map Number Session) DatabaseDecodeError
             :generics T
@@ -3418,29 +3420,30 @@
                 assert-type
                   Result :ok $ {}
                   Result (Map String User) DatabaseDecodeError
-                fn (acc pair)
-                  fn-type $ Fn
-                    Result (Map String User) DatabaseDecodeError
-                    MapEntry K V
-                    -> $ Result (Map String User) DatabaseDecodeError
+                the
+                  Fn
+                    calcit.core/Result (Map String User) DatabaseDecodeError
+                    calcit.core/MapEntry K V
+                    -> $ calcit.core/Result (Map String User) DatabaseDecodeError
                     :generics K V
-                  match acc
-                    (:err error) (Result :err error)
-                    (:ok users)
-                      let
-                          id $ :key pair
-                          value $ :value pair
-                        if-not (string? id)
-                          Result :err $ DatabaseDecodeError :invalid path "|Expected String user key"
-                          let
-                              decoded $ decode-user value $ str path |. id
-                            match decoded
-                              (:err error) (Result :err error)
-                              (:ok user)
-                                if
-                                  = id $ :id user
-                                  Result :ok $ assoc users id user
-                                  Result :err $ DatabaseDecodeError :invalid (str path |. id |.id) "|User id must match map key"
+                  fn (acc pair)
+                    match acc
+                      (:err error) (Result :err error)
+                      (:ok users)
+                        let
+                            id $ :key pair
+                            value $ :value pair
+                          if-not (string? id)
+                            Result :err $ DatabaseDecodeError :invalid path "|Expected String user key"
+                            let
+                                decoded $ decode-user value $ str path |. id
+                              match decoded
+                                (:err error) (Result :err error)
+                                (:ok user)
+                                  if
+                                    = id $ :id user
+                                    Result :ok $ assoc users id user
+                                    Result :err $ DatabaseDecodeError :invalid (str path |. id |.id) "|User id must match map key"
           :schema $ quote $ Fn T String
             -> $ Result (Map String User) DatabaseDecodeError
             :generics T
