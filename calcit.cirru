@@ -141,7 +141,7 @@
               div
                 {}
                   :style $ {} (:cursor :pointer) (:line-height |32px)
-                  :on-click $ fn (e d!)
+                  :on-click $ the respo.schema/EventHandler $ fn (e d!)
                     d! $ app.schema/Op :effect/connect
                 <> message $ {} (:font-family ui/font-fancy) (:font-size 16)
                   :color $ hsl 0 0 50
@@ -162,7 +162,7 @@
                           :border $ str "|1px solid " $ hsl 0 70 80
                           :border-radius 4
                           :cursor :pointer
-                        :on-click $ fn (e d!)
+                        :on-click $ the respo.schema/EventHandler $ fn (e d!)
                           d! $ schema/Op :session/remove-message $ schema/RemoveMessage :id id
                       <> $ :text message
           :schema $ quote $ Fn (Map String schema/MessageView) (-> respo.schema/Component) (:features :io :state)
@@ -299,7 +299,7 @@
               {} $ :class-name $ str-spaced css/row-center css-navigation
               div
                 {}
-                  :on-click $ fn (e d!)
+                  :on-click $ the respo.schema/EventHandler $ fn (e d!)
                     d! $ app.schema/Op :router/change $ app.schema/Router :name :home :target None
                   :style $ {} $ :cursor :pointer
                 <> $ decode-map-as
@@ -310,14 +310,14 @@
                 if logged-in?
                   span $ {} (:inner-text |History)
                     :style $ {} (:cursor :pointer) (:margin-right 16)
-                    :on-click $ fn (e d!)
+                    :on-click $ the respo.schema/EventHandler $ fn (e d!)
                       d! $ app.schema/Op :router/change $ app.schema/Router :name :history :target None
                       d! $ app.schema/Op :client/load-history false
                   span $ {}
                 div
                   {}
                     :style $ {} $ :cursor |pointer
-                    :on-click $ fn (e d!)
+                    :on-click $ the respo.schema/EventHandler $ fn (e d!)
                       d! $ app.schema/Op :router/change $ app.schema/Router :name :profile :target None
                   <> $ if logged-in? |Me |Guest
                   space-x 8
@@ -370,7 +370,7 @@
               div ({})
                 button
                   {} (:class-name css/button)
-                    :on-click $ fn (e d!)
+                    :on-click $ the respo.schema/EventHandler $ fn (e d!)
                       js/location.replace $ str js/location.origin |?time= $ js/Date.now
                       , &unit
                   <> |Refresh
@@ -378,7 +378,7 @@
                 button
                   {} (:class-name css/button)
                     :style $ {} (:color :red) (:border-color :red)
-                    :on-click $ fn (e dispatch!)
+                    :on-click $ the respo.schema/EventHandler $ fn (e dispatch!)
                       dispatch! $ app.schema/Op :user/log-out
                       js/localStorage.removeItem $ .unwrap-or (get config/site :storage-key) |calcium-workflow
                       , &unit
@@ -510,7 +510,7 @@
                     div
                       {} $ :class-name css/row-middle
                       span $ {} (:class-name css/link) (:inner-text "|← Boards")
-                        :on-click $ fn (e d!)
+                        :on-click $ the respo.schema/EventHandler $ fn (e d!)
                           d! $ route-op :home None
                       space-x 12
                       <> (:title board)
@@ -567,7 +567,7 @@
                   fn (label op)
                     span $ {} (:inner-text label) (:class-name css/link)
                       :style $ {} (:margin-left 6) (:font-size 12)
-                      :on-click $ fn (e d!) (d! op)
+                      :on-click $ the respo.schema/EventHandler $ fn (e d!) (d! op)
               div
                 {} $ :style $ {} (:background-color :white) (:border-radius 6) (:margin-bottom 6)
                   :padding $ if compact? "|4px 8px" "|8px 10px"
@@ -575,7 +575,7 @@
                 div
                   {}
                     :style $ {} $ :cursor :pointer
-                    :on-click $ fn (e d!)
+                    :on-click $ the respo.schema/EventHandler $ fn (e d!)
                       d! $ schema/Op :client/open-card board-id card-id
                   <> $ :title card
                 div
@@ -712,7 +712,7 @@
                         , |Load
                       (> unseen 0) (str "|Load " unseen "| new")
                       true |Refresh
-                    :on-click $ fn (e d!)
+                    :on-click $ the respo.schema/EventHandler $ fn (e d!)
                       d! $ schema/Op :client/load-history false
                 space-y 12
                 keyed->
@@ -734,7 +734,7 @@
                     div
                       {} $ :style $ {} (:margin-top 12)
                       button $ {} (:class-name css/button) (:inner-text "|Load older")
-                        :on-click $ fn (e d!)
+                        :on-click $ the respo.schema/EventHandler $ fn (e d!)
                           d! $ schema/Op :client/load-history true
                   (:none)
                     span $ {}
@@ -765,7 +765,7 @@
                                   {} (:class-name css/row-middle)
                                     :style $ {} (:padding "|8px 12px") (:margin-bottom 6) (:cursor :pointer) (:border-radius 6)
                                       :border $ str "|1px solid " $ hsl 0 0 88
-                                    :on-click $ fn (e d!)
+                                    :on-click $ the respo.schema/EventHandler $ fn (e d!)
                                       d! $ route-op :board $ Some (:id brief)
                                   <> $ :title brief
                                   space-x 8
@@ -804,7 +804,7 @@
                       {} $ :class-name css/row-middle
                       button $ {} (:class-name css/button)
                         :inner-text $ if (:compact? settings) "|Compact cards: on" "|Compact cards: off"
-                        :on-click $ fn (e d!)
+                        :on-click $ the respo.schema/EventHandler $ fn (e d!)
                           d! $ kanban-op $ app.feature.kanban.schema/KanbanOp :settings/toggle-compact
                       space-x 12
                       keyed-> ({})
@@ -816,7 +816,7 @@
                               keyed-element color $ span $ {}
                                 :style $ {} (:display :inline-block) (:width 20) (:height 20) (:margin-right 6) (:border-radius 10) (:cursor :pointer) (:background-color color)
                                   :outline $ if selected? "|2px solid #333" |none
-                                :on-click $ fn (e d!) (d! accent-op)
+                                :on-click $ the respo.schema/EventHandler $ fn (e d!) (d! accent-op)
               (:none)
                 span $ {}
           :schema $ quote $ Fn (Option schema/PartitionView) (-> respo.schema/Component) (:features :io :state)
@@ -5808,7 +5808,7 @@
             div
               {} $ :class-name |workload-root
               input $ {} (:id |workload-focus-probe) (:value |focus-probe) (:ref workload-ref!)
-                :on-input $ fn (_event _dispatch!) &unit
+                :on-input $ the respo.schema/EventHandler $ fn (_event _dispatch!) &unit
               list->
                 {} $ :class-name |workload-rows
                 map (:rows store)
