@@ -3861,14 +3861,11 @@
             let
                 cleanup $ watch-browser-lifecycle!
                   fn (signal)
-                    cond
-                        = signal :visible
-                        when @*connected? $ send-activity!
-                      (= signal :hidden)
-                        when @*connected? $ send-activity!
-                      (= signal :heartbeat)
-                        when @*connected? $ ws-send! $ schema/ClientMessage :sync/heartbeat @*sync-revision
-                      true &unit
+                    match signal
+                      :visible $ when @*connected? $ send-activity!
+                      :hidden $ when @*connected? $ send-activity!
+                      :heartbeat $ when @*connected? $ ws-send! (schema/ClientMessage :sync/heartbeat @*sync-revision)
+                      _ &unit
                     , &unit
                   Some 30000
               reset! *activity-cleanup $ Some cleanup
